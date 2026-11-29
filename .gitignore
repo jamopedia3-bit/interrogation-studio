@@ -1,0 +1,7 @@
+projects/
+__pycache__/
+*.pyc
+.DS_Store
+license.json
+.env
+config.env
