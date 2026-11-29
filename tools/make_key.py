@@ -41,7 +41,7 @@ def init_owner():
     print(f'✅ Public key repo mein: {PUB_OUT}  (ise commit karo)')
 
 
-def make_key(name, days=365, kid=None):
+def make_key(name, days=365, kid=None, device=None):
     if not os.path.exists(PRIV):
         sys.exit('❌ Owner private key nahi mili. Pehle: python3 tools/make_key.py --init-owner')
     payload = {
@@ -50,7 +50,7 @@ def make_key(name, days=365, kid=None):
         'name': name,
         'iat': int(time.time()),
         'exp': int(time.time() + days * 86400) if days > 0 else 0,
-        'dev': None,          # pehli activation par bind hoga
+        'dev': device,        # None = kisi bhi PC par, warna sirf usi PC par
     }
     p64 = b64e(json.dumps(payload, separators=(',', ':')).encode())
     tmp = os.path.join(OWNER_DIR, '.msg')
@@ -79,12 +79,14 @@ if __name__ == '__main__':
     if '--init-owner' in args:
         init_owner()
         sys.exit(0)
-    name, days = None, 365
+    name, days, device = None, 365, None
     for i, a in enumerate(args):
         if a == '--name':
             name = args[i + 1]
         elif a == '--days':
             days = int(args[i + 1])
+        elif a == '--device':
+            device = args[i + 1]
     if not name:
         sys.exit(__doc__)
-    make_key(name, days)
+    make_key(name, days, device=device)

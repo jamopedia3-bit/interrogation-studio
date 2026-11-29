@@ -30,6 +30,13 @@ HOME = os.path.join(os.path.expanduser('~'), '.iq-studio')
 FILE = os.path.join(HOME, 'license.json')
 OFFLINE_GRACE = 30 * 86400
 
+# ---------------------------------------------------------------------------
+# LIMITS SWITCH
+# False = koi license check nahi (abhi testing ke liye)
+# True  = har tool key maangega (jab owner bole)
+# ---------------------------------------------------------------------------
+LICENSE_ENABLED = False
+
 
 # ---------------------------------------------------------------- device id
 def _machine_id():
@@ -182,6 +189,8 @@ def deactivate():
 
 def guard():
     """har tool ke shuru mein — key na ho to ruk jao."""
+    if not LICENSE_ENABLED:
+        return
     d = _load()
     if not d.get('key'):
         sys.exit('🔑 License key chahiye.\n'
@@ -205,5 +214,7 @@ if __name__ == '__main__':
         status()
     elif cmd == 'deactivate':
         deactivate()
+    elif cmd == 'device':
+        print(device_id())
     else:
         sys.exit(__doc__)
