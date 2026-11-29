@@ -106,16 +106,38 @@ def main():
     key, voice, voice_name = '', '', ''
     if provider != 'none':
         key = ask(f'   {provider.upper()} API key: ', cur.get('AI84_KEY', '') or cur.get('AI33_KEY', ''))
-        print('\n   Voice chuno:')
-        for k, (vid, label) in VOICES.items():
-            print(f'     {k}  {label}')
-        print('     5  apni voice ID likho')
-        v = ask('   > ', '1')
-        if v == '5':
-            voice = ask('   Voice ID: ', DEFAULT_VOICE)
-            voice_name = 'custom'
+        print('\n   Voice chuno (AI84 se live list):')
+        live = []
+        try:
+            sys.path.insert(0, os.path.join(ROOT, 'studio', 'tools'))
+            import voice as V
+            live = V.voices(key=key, page_size=30)
+        except Exception:
+            live = []
+        if live:
+            for i, v in enumerate(live[:20], 1):
+                tag = f"{v.get('gender','')}/{v.get('language','')}"
+                print(f"     {i:2}  {v.get('name','')[:34]:<34} {tag}")
+            pick = ask('   > (number, ya Enter = Daniel)', '1')
+            try:
+                idx = int(re.sub(r'\D', '', pick) or 1) - 1
+            except ValueError:
+                idx = 0
+            sel = live[idx] if 0 <= idx < len(live) else live[0]
+            voice, voice_name = sel.get('voice_id'), sel.get('name', '')
+            print(f"   → {voice_name}  ({voice})")
+            print('   Model chuno:')
+            for i, m in enumerate(['eleven_multilingual_v2', 'eleven_v4', 'eleven_turbo_v2_5'], 1):
+                print(f'     {i}  {m}')
+            mi = ask('   > (default 1)', '1')
+            model = {'1': 'eleven_multilingual_v2', '2': 'eleven_v4', '3': 'eleven_turbo_v2_5'}.get(
+                re.sub(r'\D', '', mi) or '1', 'eleven_multilingual_v2')
         else:
+            for k, (vid, label) in VOICES.items():
+                print(f'     {k}  {label}')
+            v = ask('   > ', '1')
             voice, voice_name = VOICES.get(v, VOICES['1'])[0], VOICES.get(v, VOICES['1'])[1]
+            model = 'eleven_multilingual_v2'
         credits, status = check_key(provider, base, header, key)
         if credits is None:
             print(f'   ⚠️ key check fail: {status}')
@@ -138,6 +160,7 @@ def main():
         'AI84_KEY': key if provider == 'ai84' else '',
         'AI33_KEY': key if provider == 'ai33' else '',
         'AI84_VOICE': voice,
+        'AI84_MODEL': locals().get('model', 'eleven_multilingual_v2'),
         'VOICE_NAME': voice_name,
         'CHATGPT_READY': 'yes' if chatgpt else 'no',
         'PEXELS_KEY': pexels,

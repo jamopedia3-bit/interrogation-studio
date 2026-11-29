@@ -93,14 +93,16 @@ def stage_voice(d, job):
         job['stages']['voice'] = 'skipped'
         save(d, job)
         return None
-    tts = os.path.join(os.path.expanduser('~'), 'factory', 'ai84_tts.py')
     out = os.path.join(d, 'vo.mp3')
-    if os.path.exists(tts):
-        r = sh([PY, tts, text, out])
+    voice_py = os.path.join(ROOT, 'studio', 'tools', 'voice.py')
+    ok = False
+    if os.path.exists(voice_py):
+        r = sh([PY, voice_py, text, out])
         ok = os.path.exists(out)
+        if not ok:
+            print('  ⚠ VO fail:', (r.stdout or '')[-200:], (r.stderr or '')[-200:])
     else:
-        ok = False
-        print('  ⚠ ai84_tts.py nahi mila — VO manual karo (script.txt)')
+        print('  ⚠ voice.py nahi mila — VO manual karo (script.txt)')
     job['stages']['voice'] = 'done' if ok else 'manual'
     save(d, job)
     return out if ok else None
@@ -145,9 +147,9 @@ def stage_hook(d, job):
     # intro_heavy.py <source_video> <vo_mp3> <out_mp4>
     hook_text = job.get('hook') or 'WATCH THIS'
     hook_vo = os.path.join(d, 'hook_vo.mp3')
-    tts = os.path.join(os.path.expanduser('~'), 'factory', 'ai84_tts.py')
-    if os.path.exists(tts) and not os.path.exists(hook_vo):
-        sh([PY, tts, hook_text, hook_vo])
+    voice_py = os.path.join(ROOT, 'studio', 'tools', 'voice.py')
+    if os.path.exists(voice_py) and not os.path.exists(hook_vo):
+        sh([PY, voice_py, hook_text, hook_vo])
     src = os.path.join(d, 'clean.mp4')
     r = sh([PY, intro_py, src, hook_vo, intro])
     if not os.path.exists(intro):
