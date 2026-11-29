@@ -59,6 +59,16 @@ def make_key(name, days=365, kid=None):
                          check=True, capture_output=True).stdout
     os.remove(tmp)
     key = f'IQ.{p64}.{b64e(sig)}'
+    # ledger — har key yahan save hoti hai
+    ledger = os.path.join(OWNER_DIR, 'keys.csv')
+    new = not os.path.exists(ledger)
+    with open(ledger, 'a') as f:
+        if new:
+            f.write('name,key,kid,issued,expires,device,revoked\n')
+        f.write(f'{name},{key},{payload["kid"]},'
+                f'{time.strftime("%Y-%m-%d")},'
+                f'{time.strftime("%Y-%m-%d", time.localtime(payload["exp"])) if payload["exp"] else "never"},'
+                f',no\n')
     print(key)
     print(f'\n# {name} — {days} din', file=sys.stderr)
     return key
