@@ -5,3 +5,6 @@ __pycache__/
 license.json
 .env
 config.env
+studio/config.env
+library/queue.csv
+library/seen.json
