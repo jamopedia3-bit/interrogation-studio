@@ -39,3 +39,22 @@ On karna ho to `tools/license.py` mein `True` + keys (`OWNER-GUIDE.md`).
 
 ## Docs
 `studio/docs/` — SETUP · TEMPLATES · SCRIPT-GUIDE · TITLES-SEO
+
+
+## Production pipeline (batch 4/5/6 wali)
+
+```bash
+python3 pipeline/render.py <youtube_id> "<source title>" work/<id>
+python3 pipeline/metadata.py <id> "<source title>" work/<id>   # 6 story titles + best pick
+```
+
+Sab settings **editable** hain `studio/config.env` mein:
+
+| Setting | Kya |
+|---|---|
+| `LAYOUT` | `full` (poora frame) ya `box` (blur bg + box) |
+| `TRIM_START` / `TRIM_END` | kitna % chhodna hai (default 5% + 15% = 80% use) |
+| `BAR_TEXT` | neeche ka bar text |
+| `VOICE_ID` / `TTS_MODEL` | AI84 voice + model |
+
+Templates bhi editable: `studio/templates/templates.json`
