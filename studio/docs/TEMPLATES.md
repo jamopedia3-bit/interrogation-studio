@@ -1,37 +1,34 @@
-# TEMPLATES (20)
+# Templates
 
-## Editing (visual style) — 01-15
-| # | Name | Kab |
+Har template ek folder: `studio/templates/<ID>-<naam>/template.json` (+ `preview.jpg`).
+List: `python3 studio/tools/templates.py` · Previews dobara: `python3 studio/tools/templates.py --previews <project>`
+
+| ID | Look | Kab |
 |---|---|---|
-| 01 | Clean Full Frame | koi bhi, sabse safe |
-| 02 | Blur Border | portrait / odd size |
-| 03 | Split Suspect / Detective | 2-shot room |
-| 04 | Punch-In Sequence | sab |
-| 05 | Security Cam Mock | ceiling cam |
-| 06 | Evidence / Case File | case detail |
-| 07 | Vertical 9:16 | shorts |
-| 08 | Letterbox Cinema | dramatic |
-| 09 | Rolling Transcript | sab |
-| 10 | Thermal | night cam |
-| 11 | VHS Degrade | purani tape |
-| 12 | Host PIP | host face |
-| 13 | Mirror Frame | reaction |
-| 14 | Multi-Angle Grid | multi-cam |
-| 15 | A/B Timeline | lie reveal |
+| T01 | Raw room + white captions | sab se safe, har source |
+| T02 | Yellow word-pop captions | tez / dramatic baat-cheet |
+| T03 | Black-box captions | roshan / safed room |
+| T04 | Case-file side panel | jab charge / date / agency pakke hon |
+| T05 | Security-cam REC + clock | ceiling / CCTV angle |
+| T06 | Desktop media-player window | "files dekh rahe hain" feel |
+| T07 | Cinematic letterbox | purani / cold-case tapes |
+| T08 | Red glowing frame | strong branding |
+| T09 | Shorts 9:16 | clips (`--preview` ke saath) |
 
-## Value add — 16-20
-| # | Name | Kya |
-|---|---|---|
-| 16 | Trim to ~50 min | silence/filler/boilerplate cut |
-| 17 | AI Voice Commentary | AI84 VO, source muted |
-| 18 | Same-video visuals | usi footage se b-roll |
-| 19 | Stock visuals | royalty-free |
-| 20 | Data / Evidence cards | charge, timeline, DNA |
-
-## Audio (sab templates)
-| Track | Level |
-|---|---|
-| A1 source | **MUTED** |
-| A2 VO | -16 LUFS |
-| A3 SFX | -22 dB |
-| A4 music | **kabhi nahi** |
+## Apna template (S01, S02 …)
+T01 copy karo → `studio/templates/S01-mera/template.json` edit:
+```json
+{"name": "Mera look", "about": "kab use karna",
+ "size": [1920, 1080],
+ "bg": "blur",                       "bg_color": "0B0B0D",
+ "box": [x, y, w, h],                "grade": "eq=saturation=0.9",
+ "chrome": "none | casefile | desktop | securitycam | letterbox | frame | vertical_band",
+ "chrome_opts": {"accent": "E10600", "label": "...", "title": "...", "cam": "...", "watermark": "..."},
+ "caption": {"mode": "chunk | pop", "font": "sans | bold | serif | mono", "size": 58, "color": "FFFFFF",
+             "hl": "FFD400", "outline": 4, "box": false, "y": 0.92, "words": 6, "upper": false},
+ "hook": {"font": "bold", "size": 104, "color": "FFFFFF", "accent": "E10600", "y": 0.16},
+ "card": {"font": "bold", "size": 120, "accent": "E10600", "label": "CHAPTER", "min": 3.0},
+ "clock": false}
+```
+Sirf jo badalna hai woh likho — baqi default. Check: `build.py <project> --template S01 --still 600`.
+Qaida: koi bodycam / B-roll slot nahi — sirf interview-room footage.

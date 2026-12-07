@@ -1,90 +1,70 @@
 #!/usr/bin/env python3
-"""Library update — channels.csv ko dekh ke naye interrogation videos index karta hai.
+"""Naye interrogation uploads — library/sources.csv ke original channels (police / sheriff / DA / news) ka RSS.
 
-  python3 tools/update.py                    # sab PURE RAW channels
-  python3 tools/update.py --channel "Red Crime"
-  python3 tools/update.py --limit 20         # har channel se 20 videos
+  python3 tools/update.py            # library sync (teacher ki nayi files) + har source ke naye uploads -> library/new.csv
+  python3 tools/update.py --days 60
 
-Library = library/index.csv (channel, video_id, title, url, duration, subs, uploads_per_month)
-Ye public metadata hai — koi footage download nahi hota.
+Sirf interview-room interrogations: title mein interview/interrogation/confession ho, aur bodycam/dashcam/911/court/arrest NA ho.
+Ek video ek dafa hi aati hai (library/seen.json). Koi footage download nahi hota — sirf links.
 """
-import argparse
-import csv
-import json
-import os
-import subprocess
-import sys
-
+import argparse, csv, json, os, re, sys, time, urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import license as lic  # noqa: E402
+import license as lic
+lic.require()
 
-CH = os.path.join(ROOT, 'library', 'channels.csv')
-CSV = os.path.join(ROOT, 'library', 'index.csv')
-FIELDS = ['channel', 'video_id', 'title', 'url', 'duration', 'subs', 'uploads_per_month']
+LIB = os.path.join(ROOT, 'library')
+SRC = os.path.join(LIB, 'sources.csv'); NEW = os.path.join(LIB, 'new.csv'); SEEN = os.path.join(LIB, 'seen.json')
+GOOD = re.compile(r'interview|interrogat|confess|questioned|detectives? (talk|speak|grill)', re.I)
+BAD = re.compile(r'bodycam|body cam|body-worn|dashcam|dash cam|911|arrest|traffic|pursuit|court|sentenc|trial|verdict|'
+                 r'press conference|shooting video|surveillance video|reacts?|explained|analysis|podcast|#shorts', re.I)
+FIELDS = ['channel', 'source_type', 'video_id', 'title', 'duration', 'views', 'url', 'published']
+
+ap = argparse.ArgumentParser(); ap.add_argument('--days', type=int, default=45)
+a = ap.parse_args()
+lic.sync_library()
+if not os.path.exists(SRC):
+    sys.exit('❌ library/sources.csv nahi — teacher ne library upload nahi ki ya: python3 tools/license.py library')
+srcs = list(csv.DictReader(open(SRC, newline='', encoding='utf-8')))
+try:
+    seen = set(json.load(open(SEEN)))
+except Exception:
+    seen = set()
 
 
-def load_channels():
-    with open(CH, newline='', encoding='utf-8') as f:
-        return list(csv.DictReader(f))
-
-
-def existing():
-    if not os.path.exists(CSV):
-        return {}
-    with open(CSV, newline='', encoding='utf-8') as f:
-        return {r['video_id']: r for r in csv.DictReader(f)}
-
-
-def fetch_channel(url, limit):
-    out = subprocess.run(
-        ['yt-dlp', '-J', '--flat-playlist', '--playlist-end', str(limit), url.rstrip('/') + '/videos'],
-        capture_output=True, text=True, timeout=300).stdout
+def feed(row):
+    cid = row['url'].rstrip('/').rsplit('/', 1)[-1]
     try:
-        return json.loads(out)
+        x = urllib.request.urlopen(urllib.request.Request(f'https://www.youtube.com/feeds/videos.xml?channel_id={cid}',
+                                                          headers={'User-Agent': 'Mozilla/5.0'}), timeout=20).read()
+        root = ET.fromstring(x)
     except Exception:
-        return None
+        return row, []
+    ns = {'a': 'http://www.w3.org/2005/Atom', 'yt': 'http://www.youtube.com/xml/schemas/2015', 'm': 'http://search.yahoo.com/mrss/'}
+    out = []
+    for e in root.findall('a:entry', ns):
+        vid = e.findtext('yt:videoId', '', ns); t = e.findtext('a:title', '', ns); pub = e.findtext('a:published', '', ns)[:10]
+        st = e.find('m:group/m:community/m:statistics', ns)
+        out.append({'video_id': vid, 'title': t, 'published': pub, 'views': st.get('views') if st is not None else ''})
+    return row, out
 
 
-def main():
-    lic.guard()
-    p = argparse.ArgumentParser()
-    p.add_argument('--channel')
-    p.add_argument('--limit', type=int, default=30)
-    p.add_argument('--all', action='store_true', help='narrated channels bhi')
-    a = p.parse_args()
-
-    chans = load_channels()
-    if a.channel:
-        chans = [c for c in chans if a.channel.lower() in c['name'].lower()]
-    elif not a.all:
-        chans = [c for c in chans if c.get('purity') == 'PURE RAW']
-
-    have = existing()
-    added = 0
-    for c in chans:
-        print(f"→ {c['name'][:40]}")
-        d = fetch_channel(c['url'], a.limit)
-        if not d:
-            print('   (fetch fail)')
-            continue
-        for e in d.get('entries') or []:
-            vid = e.get('id')
-            if not vid or vid in have:
+cut = time.strftime('%Y-%m-%d', time.gmtime(time.time() - a.days * 86400))
+rows = list(csv.DictReader(open(NEW, newline='', encoding='utf-8'))) if os.path.exists(NEW) else []
+added = 0
+with ThreadPoolExecutor(8) as ex:
+    for row, vs in ex.map(feed, srcs):
+        for v in vs:
+            if v['video_id'] in seen or v['published'] < cut or not GOOD.search(v['title']) or BAD.search(v['title']):
                 continue
-            row = {'channel': c['name'], 'video_id': vid, 'title': e.get('title', ''),
-                   'url': f'https://youtu.be/{vid}', 'duration': e.get('duration') or '',
-                   'subs': c.get('subs', ''), 'uploads_per_month': c.get('uploads_per_month', '')}
-            have[vid] = row
-            added += 1
-
-    with open(CSV, 'w', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        w.writeheader()
-        for r in have.values():
-            w.writerow({k: r.get(k, '') for k in FIELDS})
-    print(f'\n✅ library: {len(have)} videos ({added} naye)')
-
-
-if __name__ == '__main__':
-    main()
+            seen.add(v['video_id']); added += 1
+            rows.append({'channel': row['name'], 'source_type': row.get('type', ''), 'video_id': v['video_id'], 'title': v['title'],
+                         'duration': '', 'views': v['views'], 'url': f'https://www.youtube.com/watch?v={v["video_id"]}',
+                         'published': v['published']})
+with open(NEW, 'w', newline='', encoding='utf-8') as f:
+    w = csv.DictWriter(f, FIELDS); w.writeheader(); w.writerows(rows)
+json.dump(sorted(seen), open(SEEN, 'w'))
+print(f'✅ {len(srcs)} sources checked · {added} naye room-interrogation uploads -> library/new.csv')
+print('   (duration RSS mein nahi hoti — fetch.py download se pehle check karta hai. Bodycam wali videos skip hoti hain.)')

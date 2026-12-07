@@ -1,0 +1,11 @@
+{
+ "name": "Raw room + white captions",
+ "about": "Sab se safe. Poora frame asli room footage, neeche white captions (Interrogation Core / Bloodline style). Har source par.",
+ "bg": "blur",
+ "caption": {
+  "mode": "chunk",
+  "size": 58,
+  "y": 0.92,
+  "outline": 4
+ }
+}

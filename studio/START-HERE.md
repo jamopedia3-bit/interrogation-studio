@@ -1,41 +1,17 @@
-# START HERE — 3 steps
+# ▶️ START HERE
 
-## 1. Setup (ek dafa)
-```bash
-python3 studio/tools/setup.py
-```
-Poochta hai:
-- **Voice-over tool** — AI84 / AI33 / baad mein
-- **API key** — check hoti hai (credits dikhata hai)
-- **Voice ID** — 4 options ya apni
-- **ChatGPT** — thumbnail ke liye ready?
-- **Pexels** (optional, stock visuals)
+Claude Code mein ye folder kholo aur likho:
 
-Save: `studio/config.env` + `~/.iq-studio/setup.json`
+1. **"setup karo"** — PC check + install (ffmpeg, yt-dlp, faster-whisper, edge-tts, Pillow)
+2. **"meri license key ye hai: IQ-XXXX-XXXX-XXXX"** — activate + library download
+3. **"interrogation video banao"** — Claude poochega: link (ya "tum dhoondo"), template, length
 
-## 2. Video banao
-```bash
-python3 studio/tools/menu.py
-```
-Flow:
-```
-STEP 1  editing template   (1-15)
-STEP 2  value-add          (16-20)
-STEP 3  source             (1 = link, 2 = latest videos scrape)
-STEP 4  hook + facts + length
-```
-Phir:
-```bash
-python3 studio/tools/build.py <slug>
-```
+Pehli video se pehle `studio/templates/ALL-TEMPLATES.jpg` dekh lo — kaunsa look pasand hai.
 
-## 3. Thumbnail
-`projects/<slug>/prompt.txt` → ChatGPT + 2 reference images → 3 variants.
+| Kaam | Kitna waqt (12-core Mac) |
+|---|---|
+| 1 ghante ki source download + transcript | ~25-30 min |
+| 45 min final video render | ~15 min |
+| Preview (1 min) | ~1 min |
 
-## Latest videos (scrape)
-```bash
-python3 studio/tools/scrape.py              # 5 per channel, sirf naye
-python3 studio/tools/scrape.py --n 10       # 10 per channel
-python3 studio/tools/scrape.py --all        # narrated bhi
-```
-Queue: `library/queue.csv`
+Masla aaye to Claude ko error dikhao — woh theek karega. License ka masla → teacher.

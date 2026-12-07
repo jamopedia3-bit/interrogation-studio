@@ -1,0 +1,12 @@
+{
+ "name": "Black-box captions",
+ "about": "Captions kaali patti par (Mr. Silence / Behind Detective's Mind). Roshan / safed room footage par bhi parhne mein aasan.",
+ "bg": "blur",
+ "caption": {
+  "mode": "chunk",
+  "size": 50,
+  "y": 0.93,
+  "box": true,
+  "outline": 10
+ }
+}

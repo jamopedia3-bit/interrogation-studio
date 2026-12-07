@@ -1,0 +1,18 @@
+{
+ "name": "Security-cam REC + clock",
+ "about": "REC dot, CAM label, chalti ghari, corner brackets. Ceiling / CCTV angle wali sources par best.",
+ "bg": "blur",
+ "grade": "eq=saturation=0.75:contrast=1.06",
+ "chrome": "securitycam",
+ "chrome_opts": {
+  "cam": "CAM 02"
+ },
+ "clock": true,
+ "caption": {
+  "mode": "chunk",
+  "font": "mono",
+  "size": 50,
+  "y": 0.86,
+  "outline": 3
+ }
+}

@@ -1,204 +1,146 @@
 #!/usr/bin/env python3
-"""AI84 async TTS client — text -> mp3 (with polling).
+"""Step 3 (optional) — narrator lines from edit.json (intro_vo + chapters[].vo) -> studio/projects/<p>/vo/*.mp3
 
-    python3 studio/tools/voice.py "Hello world" out.mp3
-    python3 studio/tools/voice.py --text-file script.txt out.mp3
-    python3 studio/tools/voice.py --voices            # shared voices list
-    python3 studio/tools/voice.py --models            # models list
+  python3 studio/tools/voice.py <project>                     # provider: config.env VOICE_PROVIDER (default edge = FREE)
+  python3 studio/tools/voice.py <project> --provider ai33
+  python3 studio/tools/voice.py --test edge "Testing one two"  # key / voice check -> temp file
 
-API (ai84.pro):
-  POST /v2/text-to-speech/async   {text, voice_id, model_id}   -> 201 {job_id}
-  GET  /v2/text-to-speech/async/:job_id                        -> {job: {status, audioUrl}}
-  GET  /v1/shared-voices?page_size=..&gender=..                -> {voices:[...]}
-  GET  /v1/models?tts_only=true                                -> {data:[...])
-
-Config: studio/config.env  (AI84_KEY=..., AI84_VOICE=...)
+Providers (keys sirf student ki apni studio/config.env mein):
+  edge        FREE, koi key nahi. en-US-AndrewMultilingualNeural (default) | en-US-BrianMultilingualNeural ...
+              edge-tts >= 7.3 chahiye:  pip3 install -U edge-tts
+  ai33        ai33.pro (ElevenLabs voices sasti). AI33_KEY, AI33_VOICE
+  ai84        ai84.pro. AI84_KEY, AI84_VOICE, AI84_MODEL
+  elevenlabs  ElevenLabs direct. ELEVENLABS_KEY, ELEVENLABS_VOICE, ELEVENLABS_MODEL
+Interrogation ki asli awaaz kabhi mute nahi hoti — VO sirf intro / chapter cards par aati hai.
 """
-import argparse
-import json
-import os
-import subprocess
-import sys
-import time
-import urllib.error
-import urllib.request
+import argparse, json, os, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import proj_dir, load_json, dur, cfg, tool_cmd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BASE = 'https://api.ai84.pro'
-CONF = os.path.join(ROOT, 'studio', 'config.env')
-UA = 'Mozilla/5.0 (iq-studio)'
-DEFAULT_MODEL = 'eleven_multilingual_v2'
-CHUNK = 4500            # characters per request (safe under 10k model limit)
+UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
+C = cfg()
 
 
-def load_conf():
-    d = {}
-    if os.path.exists(CONF):
-        for ln in open(CONF):
-            ln = ln.strip()
-            if ln and not ln.startswith('#') and '=' in ln:
-                k, v = ln.split('=', 1)
-                d[k.strip()] = v.strip()
-    return d
+def need(k, prov):
+    if not C.get(k):
+        sys.exit(f'❌ {prov}: {k} studio/config.env mein nahi hai (python3 studio/tools/setup.py chalao)')
+    return C[k]
 
 
-def api_key():
-    k = os.environ.get('AI84_KEY') or load_conf().get('AI84_KEY', '')
-    if not k:
-        sys.exit('❌ AI84 key nahi mili — python3 studio/tools/setup.py chalao')
-    return k
+def http_json(req, timeout=60):
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
 
 
-def call(path, method='GET', body=None, key=None, timeout=40):
-    key = key or api_key()
-    data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={'xi-api-key': key, 'User-Agent': UA,
-                                          'Content-Type': 'application/json'})
+def tts_edge(text, out, voice):
+    r = subprocess.run([*tool_cmd('edge-tts', 'edge_tts'), '--voice', voice or C.get('EDGE_VOICE') or 'en-US-AndrewMultilingualNeural',
+                        '--rate', C.get('EDGE_RATE', '+0%'), '--text', text, '--write-media', out], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f'❌ edge-tts fail (pip3 install -U edge-tts): {r.stderr[-300:]}')
+
+
+def tts_ai33(text, out, voice):
+    key = need('AI33_KEY', 'ai33'); voice = voice or need('AI33_VOICE', 'ai33')
+    bnd = uuid.uuid4().hex; body = b''
+    for k, v in {'text': text, 'voice_id': voice, 'speed': C.get('AI33_SPEED', '1.0')}.items():
+        body += f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    body += f'--{bnd}--\r\n'.encode()
+    hdr = {'xi-api-key': key, 'User-Agent': UA}
+    task = None
+    for i in range(5):
+        try:
+            r = urllib.request.Request('https://api.ai33.pro/v3/text-to-speech', data=body, method='POST',
+                                       headers={**hdr, 'Content-Type': f'multipart/form-data; boundary={bnd}'})
+            task = http_json(r, 180).get('task_id'); break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                sys.exit(f'❌ ai33 key rejected ({e.code})')
+            time.sleep(5 * (i + 1))
+    if not task:
+        sys.exit('❌ ai33 submit failed')
+    for _ in range(120):
+        time.sleep(3)
+        try:
+            dd = http_json(urllib.request.Request(f'https://api.ai33.pro/v3/task/{task}', headers=hdr)).get('data', {})
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            continue
+        if dd.get('status') == 'done':
+            url = (dd.get('metadata') or {}).get('audio_url')
+            open(out, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=300).read())
+            return
+        if dd.get('status') == 'failed':
+            sys.exit(f'❌ ai33 task failed: {dd.get("error_message") or dd}')
+    sys.exit('❌ ai33 timeout')
+
+
+def tts_ai84(text, out, voice):
+    key = need('AI84_KEY', 'ai84'); voice = voice or C.get('AI84_VOICE') or 'onwK4e9ZLuTAKqWW03F9'
+    hdr = {'xi-api-key': key, 'User-Agent': UA, 'Content-Type': 'application/json'}
+    body = json.dumps({'text': text, 'voice_id': voice, 'model_id': C.get('AI84_MODEL', 'eleven_multilingual_v2')}).encode()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+        r = http_json(urllib.request.Request('https://api.ai84.pro/v2/text-to-speech/async', data=body, method='POST', headers=hdr))
     except urllib.error.HTTPError as e:
-        try:
-            return json.load(e)
-        except Exception:
-            return {'success': False, 'error': f'HTTP {e.code}'}
-
-
-def credits(key=None):
-    return call('/v1/credits', key=key).get('credits')
-
-
-def models(key=None):
-    d = call('/v1/models?tts_only=true', key=key)
-    return d.get('data') or []
-
-
-def voices(key=None, gender=None, page_size=50, search=''):
-    q = f'/v1/shared-voices?page_size={page_size}&page=0&sort=trending'
-    if gender:
-        q += f'&gender={gender}'
-    if search:
-        q += f'&search={urllib.parse.quote(search)}'
-    return call(q, key=key).get('voices') or []
-
-
-def chunk_text(text, limit=CHUNK):
-    """Sentence-aware chunking under `limit` chars."""
-    text = ' '.join(text.split())
-    if len(text) <= limit:
-        return [text]
-    parts, cur = [], ''
-    for sent in text.replace('\n', ' ').split('. '):
-        s = sent if sent.endswith('.') else sent + '.'
-        if len(cur) + len(s) > limit:
-            if cur:
-                parts.append(cur.strip())
-            cur = s
-        else:
-            cur += (' ' if cur else '') + s
-    if cur.strip():
-        parts.append(cur.strip())
-    return parts
-
-
-def tts_chunk(text, voice, model, key=None, timeout=600):
-    r = call('/v2/text-to-speech/async', 'POST',
-             {'text': text, 'voice_id': voice, 'model_id': model}, key=key)
-    if not r.get('success'):
-        raise RuntimeError(r.get('error') or r.get('message') or 'create failed')
+        sys.exit(f'❌ ai84 rejected ({e.code})')
     job = r.get('job_id')
-    t0 = time.time()
+    if not job:
+        sys.exit(f'❌ ai84: {r.get("error") or r.get("message") or r}')
     delay = 2.0
-    while time.time() - t0 < timeout:
-        time.sleep(delay)
-        delay = min(delay * 1.35, 8.0)
-        st = call(f'/v2/text-to-speech/async/{job}', key=key)
-        j = st.get('job') or {}
-        s = j.get('status')
-        if s == 'done':
-            url = j.get('audioUrl')
-            if not url:
-                raise RuntimeError('done but no audioUrl')
-            return url
-        if s == 'failed':
-            raise RuntimeError(j.get('errorMessage') or 'TTS job failed')
-    raise RuntimeError('TTS timeout')
-
-
-def download(url, dest):
-    req = urllib.request.Request(url, headers={'User-Agent': UA})
-    with urllib.request.urlopen(req, timeout=180) as r, open(dest, 'wb') as f:
-        f.write(r.read())
-    return dest
-
-
-def synthesize(text, dest, voice=None, model=None, key=None):
-    """Full text -> dest mp3. Long text = multiple chunks + concat."""
-    conf = load_conf()
-    voice = voice or conf.get('AI84_VOICE') or 'onwK4e9ZLuTAKqWW03F9'
-    model = model or conf.get('AI84_MODEL') or DEFAULT_MODEL
-    key = key or api_key()
-    chunks = chunk_text(text)
-    tmpdir = os.path.dirname(os.path.abspath(dest))
-    os.makedirs(tmpdir, exist_ok=True)
-    files = []
-    for i, ch in enumerate(chunks, 1):
-        print(f'  VO chunk {i}/{len(chunks)} ({len(ch)} chars) ...', flush=True)
-        url = tts_chunk(ch, voice, model, key=key)
-        f = os.path.join(tmpdir, f'.vo_{i}.mp3')
-        download(url, f)
-        files.append(f)
-    if len(files) == 1:
-        os.replace(files[0], dest)
-        return dest
-    lst = os.path.join(tmpdir, '.vo_list.txt')
-    with open(lst, 'w') as f:
-        for x in files:
-            f.write(f"file '{x}'\n")
-    subprocess.run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', lst,
-                    '-c', 'copy', dest], capture_output=True)
-    for x in files + [lst]:
+    for _ in range(150):
+        time.sleep(delay); delay = min(delay * 1.35, 8)
         try:
-            os.remove(x)
-        except OSError:
-            pass
-    return dest
+            j = http_json(urllib.request.Request(f'https://api.ai84.pro/v2/text-to-speech/async/{job}', headers=hdr)).get('job') or {}
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            continue
+        if j.get('status') == 'done':
+            open(out, 'wb').write(urllib.request.urlopen(urllib.request.Request(j['audioUrl'], headers={'User-Agent': UA}), timeout=300).read())
+            return
+        if j.get('status') == 'failed':
+            sys.exit(f'❌ ai84 job failed: {j.get("errorMessage")}')
+    sys.exit('❌ ai84 timeout')
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument('text', nargs='?')
-    p.add_argument('dest', nargs='?')
-    p.add_argument('--text-file')
-    p.add_argument('--voice')
-    p.add_argument('--model')
-    p.add_argument('--voices', action='store_true')
-    p.add_argument('--models', action='store_true')
-    p.add_argument('--credits', action='store_true')
-    a = p.parse_args()
+def tts_elevenlabs(text, out, voice):
+    key = need('ELEVENLABS_KEY', 'elevenlabs'); voice = voice or need('ELEVENLABS_VOICE', 'elevenlabs')
+    body = json.dumps({'text': text, 'model_id': C.get('ELEVENLABS_MODEL', 'eleven_multilingual_v2'),
+                       'voice_settings': {'stability': 0.5, 'similarity_boost': 0.75}}).encode()
+    r = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128', data=body,
+                               method='POST', headers={'xi-api-key': key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
+    try:
+        open(out, 'wb').write(urllib.request.urlopen(r, timeout=300).read())
+    except urllib.error.HTTPError as e:
+        sys.exit(f'❌ elevenlabs rejected ({e.code})')
 
-    if a.credits:
-        print('credits:', credits())
-        return
-    if a.models:
-        for m in models():
-            print(f"  {m['model_id']:<24} {m.get('name','')}")
-        return
-    if a.voices:
-        import urllib.parse  # noqa: F401
-        for v in voices():
-            print(f"  {v.get('voice_id','')}  {v.get('name','')[:24]:<24} {v.get('gender','')} {v.get('language','')}")
-        return
 
-    text = a.text
-    if a.text_file:
-        text = '\n'.join(l for l in open(a.text_file) if l.strip() and not l.startswith('#'))
-    if not text or not a.dest:
-        sys.exit(__doc__)
-    out = synthesize(text, a.dest, a.voice, a.model)
-    print('✅', out)
+def speak(prov, text, out, voice=None):
+    f = {'edge': tts_edge, 'ai33': tts_ai33, 'ai84': tts_ai84, 'elevenlabs': tts_elevenlabs}.get(prov)
+    if not f:
+        sys.exit(f'❌ unknown voice provider {prov} (edge | ai33 | ai84 | elevenlabs)')
+    f(text, out, voice)
+    if not os.path.exists(out) or os.path.getsize(out) < 2000:
+        sys.exit(f'❌ {prov}: khali audio {out}')
 
 
 if __name__ == '__main__':
-    main()
+    ap = argparse.ArgumentParser(); ap.add_argument('project', nargs='?'); ap.add_argument('--provider'); ap.add_argument('--voice')
+    ap.add_argument('--test', nargs=2, metavar=('PROVIDER', 'TEXT'))
+    a = ap.parse_args()
+    if a.test:
+        tp = os.path.join(tempfile.gettempdir(), 'iq_voice_test.mp3')
+        speak(a.test[0], a.test[1], tp, a.voice); print('ok ->', tp, f'{dur(tp):.1f}s'); sys.exit()
+    if not a.project:
+        sys.exit(__doc__)
+    d = proj_dir(a.project)
+    E = load_json(os.path.join(d, 'edit.json'))
+    prov = a.provider or C.get('VOICE_PROVIDER') or 'edge'
+    blocks = [('intro', E.get('intro_vo', ''))] + [(f'ch{i + 1:02d}', c.get('vo', '')) for i, c in enumerate(E.get('chapters', []))]
+    blocks = [(i, t.strip()) for i, t in blocks if t and t.strip()]
+    if not blocks:
+        sys.exit('ℹ️  edit.json mein koi VO line nahi (intro_vo / chapters[].vo) — VO ke baghair bhi video banti hai.')
+    os.makedirs(os.path.join(d, 'vo'), exist_ok=True)
+    for bid, text in blocks:
+        out = os.path.join(d, 'vo', bid + '.mp3'); stamp = out + '.txt'; sig = f'{prov}|{a.voice}|{text}'
+        if os.path.exists(out) and os.path.exists(stamp) and open(stamp, encoding='utf-8').read() == sig:
+            continue
+        speak(prov, text, out, a.voice)
+        open(stamp, 'w', encoding='utf-8').write(sig)
+        print(f'{bid}: {dur(out):.1f}s ({prov})', flush=True)
+    print(f'✅ {len(blocks)} VO blocks. NEXT: python3 studio/tools/build.py {a.project} --template T01')

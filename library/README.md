@@ -1,12 +1,14 @@
-# LIBRARY
+# library/
+Ye folder **license ke saath** teacher ke server se bharta hai — git mein nahi hota.
 
-| File | Kya |
+```bash
+python3 tools/license.py library     # download / update
+python3 tools/update.py              # official channels ke naye uploads -> new.csv
+```
+| File | Kya hai |
 |---|---|
-| `channels.csv` | 40 interrogation channels (subs, uploads/month, type, purity) |
-| `index.csv` | videos (channel, id, title, duration) — `tools/update.py` se bharti hai |
-
-Purity:
-- **PURE RAW** = interrogation room footage only (source ke liye)
-- **NARRATED** = commentary channels (sirf research/competitor reference)
-
-Search: `python3 tools/find_case.py search --channel "Red Crime" --n 10`
+| `videos.csv` | sirf interview-room interrogations (10 min+), bodycam nahi |
+| `sources.csv` | original sources: police / sheriff / DA / news channels |
+| `competitors.csv` | interrogation niche ke competitor channels |
+| `TEMPLATE-BREAKDOWN.md` | competitors ke editing templates ka analysis |
+| `new.csv`, `seen.json`, `used.json` | tumhare PC ka apna (naye uploads / dekhe / use kiye) |

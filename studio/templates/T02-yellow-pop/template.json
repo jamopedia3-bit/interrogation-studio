@@ -1,0 +1,16 @@
+{
+ "name": "Yellow word-pop captions",
+ "about": "Bold yellow captions, bolta hua lafz highlight (Crime Circus Cult / TruRed). Drama / tez baat-cheet wale cases.",
+ "bg": "blur",
+ "caption": {
+  "mode": "pop",
+  "font": "sans",
+  "size": 66,
+  "color": "FFFFFF",
+  "hl": "FFD400",
+  "y": 0.9,
+  "outline": 5,
+  "upper": true,
+  "words": 4
+ }
+}

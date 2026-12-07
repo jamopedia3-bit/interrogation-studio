@@ -1,30 +1,24 @@
-# INTERROGATION NICHE — PLAYBOOK
+# INTERROGATION NICHE — PLAYBOOK (v2, 2026-12-07)
 
-## Format (jo chalta hai)
+Data: 374 channels check kiye (DeepSeek), 29 top competitors ke frames analyse kiye. Poori list + template analysis
+license library mein: `library/competitors.csv`, `library/sources.csv`, `library/TEMPLATE-BREAKDOWN.md`.
+
+## Format (jo chalta hai — room-only winners: Red Tree Stories, Interrogation Core, Bloodline, Crime for Dummies, Case187)
 | Cheez | Rule |
 |---|---|
-| Length | 40-60 min (2 ghante wali interrogation se trim) |
-| Audio | **source 100% muted**, sirf VO |
-| Music | **kabhi nahi** (Content ID + copyright) |
-| Hook | 0-3 s cold open, 30-45 s poora hook |
-| Structure | hook → setup → investigation → reveal → admission → outro |
-| Thumbnail | medium shot, camera mein dekhta hua, white+red text |
+| Footage | sirf seated interview room. Bodycam / dashcam / 911 / court **mix nahi** |
+| Audio | **asli room awaaz** primary, −16 LUFS. Narration optional (sirf intro / chapter cards) |
+| Captions | burned-in, neeche beech mein, white + black outline (ya yellow pop), max 2 lines |
+| Hook | 0-2 s mein conflict wali line; 20-40 s cold open |
+| Length | 1 ghanta source → ~45 min; 2 ghante → ~60 min. Dead air kaato, last 15% (admission) kabhi nahi |
+| Chapters | 4-8 (rights, first story, evidence, story changes, admission) |
+| Music | kabhi nahi |
+| Thumbnail | asli suspect ka chehra, emotion, max 4 lafz white + 1 red |
 
-## Titles (formula)
-- "Interrogation Of [Role] ([Name]) [Crime] [Place]" — raw uploaders
-- "[Role] Thinks He Can Talk His Way Out (It Doesn't Work)" — narration channel style
-- Rule: **apne titles mein koi naam / shehar / case naam nahi**
+## Reused-content se bachao
+Poori video bina kuch kiye re-upload = risk. Hamesha: captions + hook + chapter cards + template look + apna title/description.
+Official (police / sheriff / DA) source behtar hai — re-uploaders ki video mat uthao.
 
-## Channels (40 tracked, 14 PURE RAW)
-| Type | Count | Use |
-|---|---|---|
-| PURE RAW | 14 | **source** (footage only) |
-| NARRATED | 26 | competitor reference (titles/hooks/pacing) |
-
-Top raw: Red Crime Interrogations (46K, 14/mo) · Unsealed Interrogation Files (25/mo) ·
-Interrogation Ledger (23/mo) · Uncut Interrogation (15/mo) · JustRawInterrogations (15/mo)
-
-## Hard rules
-- Bodycam channel se source **nahi** — sirf interrogation room
-- Narrated channel ka audio/commentary **kabhi nahi**
-- Har video mein apna VO + apna hook
+## Titles
+- Behavior / moment par: "He Had No Idea The Detectives Already Knew Everything"
+- **Koi naam / shehar / case naam nahi**
