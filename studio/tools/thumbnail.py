@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--at', type=float, action='append', default=[])
 ap.add_argument('--text', help='thumbnail text (starred slang) — na do to transcript ki pehli gaali wali line')
-ap.add_argument('--style', choices=['rec', 'clean'], default='rec', help='rec = camera REC frame (default) · clean = sirf arrow')
+ap.add_argument('--style', choices=['rec', 'arrow', 'inset', 'split', 'label', 'circle'], default='rec',
+               help='thumbnail look — library/THUMBNAIL-DNA.md dekho')
 a = ap.parse_args()
 d = proj_dir(a.project); src = os.path.join(d, 'src.mp4'); E = load_json(os.path.join(d, 'edit.json'))
 td = os.path.join(d, 'out', 'thumb'); os.makedirs(td, exist_ok=True)
@@ -77,9 +78,20 @@ if not text:
     print('⚠️  transcript mein gaali nahi. Claude: case ke hisaab se 2-5 lafz ki STARRED slang line banao '
           '(THUMBNAIL-DNA.md list se, jaise "SHE\'S F*CKING LYING", "YOU B*STARD", "WHAT THE H*LL?") aur dobara chalao: --text "..."')
     text = 'WHAT THE H*LL?'
-cue = ('- Camera RECORDING frame over the whole image like real interview-room CCTV: small red "REC" dot top-left, battery icon,\n'
-       '  thin white corner brackets, small timecode and "CAM 01" in a corner. NO coloured side borders, NO red glow, NO blur bars.'
-       if a.style == 'rec' else '- One thin red arrow pointing at the suspect. NO side borders, NO glow.')
+STYLES = {   # competitors ke viral thumbnails ke 6 looks (data: library/THUMBNAIL-DNA.md)
+    'rec': '- Camera RECORDING frame over the whole image like real interview-room CCTV: small red "REC" dot top-left, battery icon,\n'
+           '  thin white corner brackets, small timecode and "CAM 01" in a corner. NO coloured side borders, NO red glow.',
+    'arrow': '- One thin hand-drawn red arrow pointing at the suspect. No frame, NO side borders, NO glow.',
+    'inset': '- Wide shot of the room, plus a small sharp close-up of the suspect\'s face in a rounded box with a thin white outline\n'
+             '  in the bottom-right corner (mugshot-style inset). A thin red arrow from the inset to the suspect in the room.',
+    'split': '- Suspect on the right seated and reacting, the detective on the left (side / back view) — both clearly in the same room.\n'
+             '  The text is the line said between them. No frame, no borders.',
+    'label': '- ONE big label word or two instead of a sentence (like KILLER, PURE EVIL, LIAR, with the swear word if any), next to the suspect,\n'
+             '  with a thin red arrow pointing at the suspect. Small text height still ~12-15%.',
+    'circle': '- A red hand-drawn circle around the suspect\'s face or the key object on the table (phone, paper, evidence bag), and\n'
+              '  the REC camera UI corners (REC dot, battery, timecode). No side borders, no glow.',
+}
+cue = STYLES[a.style]
 prompt = f"""Create a YouTube thumbnail, 16:9 (1280x720), photo-realistic, viral police-interrogation style.
 Use the SECOND image as the real suspect: keep his/her exact face, hair and clothes (do not invent a different person).
 Use the FIRST image only for colour / vibe.
@@ -97,5 +109,6 @@ open(os.path.join(td, 'prompt.txt'), 'w', encoding='utf-8').write(prompt)
 print(f'✅ {len(paths)} frames + sheet: {td}/frames_sheet.jpg')
 print('   prompt:', os.path.join(td, 'prompt.txt'))
 print(f'   slang lines: {len(slang)} -> out/thumb/slang_lines.txt (doosri line chahiye to prompt.txt mein text badlo)')
+print(f'   style: {a.style}  (doosre: rec arrow inset split label circle — har video par alag try karo)')
 print('   style ref:', os.path.join(TEMPLATES, 'ref-style.jpg'))
 print('Claude: sheet dekh kar woh frame chuno jismein chehra saaf + emotion ho; student ko frame + prompt + ref do (ChatGPT mein).')

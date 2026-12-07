@@ -28,7 +28,7 @@ Output: `studio/projects/<naam>/out/FINAL.mp4` + `out/thumb/` + `out/metadata.md
 desktop window, letterbox, red frame, Shorts 9:16, evidence marks, map + case cards, investigation desk). Apna template banana: `studio/docs/TEMPLATES.md`.
 
 ## Thumbnail
-`studio/docs/THUMBNAIL-DNA.md` — competitors ke 48 sab se viral thumbnails ka nichod (room mein baitha criminal, medium text, asli line, starred slang list).
+Viral DNA license wali library mein aata hai: `library/THUMBNAIL-DNA.md`, `TITLE-DNA.md`, `VIRAL-KEYWORDS.md`, `top_viral.csv`. 6 thumbnail styles (`--style rec|arrow|inset|split|label|circle`).
 
 ## Qaide
 - Asli interrogation awaaz kabhi mute nahi. Music nahi.

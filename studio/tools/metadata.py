@@ -70,5 +70,9 @@ with open(out, 'w', encoding='utf-8') as f:
     f.write('# Title options (koi naam / shehar nahi)\n' + '\n'.join(f'{i + 1}. {t}' for i, t in enumerate(titles)))
     f.write('\n\n# Description\n' + '\n'.join(desc))
     f.write('\n\n# Tags\n' + ', '.join(tags) + '\n')
+    f.write('\n# Claude: competitor-style titles\n'
+            'library/TITLE-DNA.md (10 viral formulas) + library/VIRAL-KEYWORDS.md parho aur is case ke liye 5 aur titles likho:\n'
+            'archetype (Killer Mom / Cop / Deputy / Babysitter / Teen Killer / Husband...) + power phrase (Has No Idea, Thinks He\'s Going Home,\n'
+            'Realizes, The Most Disturbing...). 9-12 lafz, sirf transcript ki pakki baat, gaali ho to star (*). Sab se best upar rakho.\n')
 print(open(out, encoding='utf-8').read())
 print('✅', out)

@@ -1,5 +1,7 @@
 # TITLES + SEO
 
+> Asli data wale formulas: `library/TITLE-DNA.md` + `library/VIRAL-KEYWORDS.md` (license ke baad milte hain). Neeche basic formulas.
+
 ## Formula (naam / shehar / case naam NAHI)
 1. "[Role] Thinks He Can Talk His Way Out (It Doesn't Work)"
 2. "[Role] Doesn't Realize the Tape Is Already Rolling"
