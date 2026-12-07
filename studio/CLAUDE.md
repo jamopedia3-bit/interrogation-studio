@@ -64,8 +64,8 @@ Output: `studio/projects/<p>/out/FINAL.mp4`, `out/thumb/`, `out/metadata.md`. Bu
 Competitors ke viral thumbnails ka DNA (data se):
 - Criminal **kursi par room mein baitha**, **waist-up / wide** (sirf chehra close-up nahi), image upscaled/saaf
 - Text **chhota-medium** (~12% height, 2-6 lafz), safed + black outline, 1 lafz laal, upar
-- Text = **asli line** transcript se (56%) ya label (KILLER / PURE EVIL). Gaali ho to **star laga kar** (BULLSH*T, F*CK, B*TCH) aur criminal chillata hua
-- Ek cue: laal arrow **ya** REC camera UI
+- **HAR thumbnail par starred slang line (HARD).** Transcript ki asli gaali pehle; na ho to case ke hisaab se khud banao (`--text "SHE'S F*CKING LYING"`)
+- Default **REC camera frame** (REC dot, battery, corner brackets, timecode) — side border / glow nahi. Skin natural (plastic nahi)
 Frame chuno jismein woh emotion ho (chilla raha / smirk / ro raha) → `prompt.txt` + woh frame + `studio/templates/ref-style.jpg` → ChatGPT.
 Ban-ne ke baad khud dekho: room dikh raha? text bahut bara to nahi? spelling / star sahi? Ghalat ho to ChatGPT mein correction do.
 Koi naam / shehar nahi. Slurs (nasli / mazhabi) kabhi nahi.

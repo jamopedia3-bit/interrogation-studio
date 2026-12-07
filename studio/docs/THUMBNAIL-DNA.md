@@ -41,9 +41,12 @@ Qaida: quote **transcript mein se asli** ho. Jhooti line kabhi nahi.
 | Kuch nahi | ~19% |
 Ek hi bara cue rakho (arrow **ya** REC UI) — dono bhar ke mat thuso.
 
-## 4. Gaali / slang (censored) — "shout" thumbnails
-Agar criminal ya detective ne transcript mein **asli gaali** di ho, woh line thumbnail par chalti hai —
-lekin hamesha **star (*) laga kar** (YouTube ad-safe). `thumbnail.py` transcript se khud dhoondta hai.
+## 4. Gaali / slang (censored) — HAR thumbnail par (HARD)
+**Har thumbnail par ek starred slang line lazmi.** Pehle transcript ki asli gaali (`thumbnail.py` khud dhoondta hai → `slang_lines.txt`).
+Transcript mein na ho to case ke hisaab se 2-5 lafz ki slang line banao (neeche ki list se) — jo case mein chal raha hai usi par:
+jhoot pakda gaya → "SHE'S F*CKING LYING" · detective ka gussa → "CUT THE B*LLSH*T" · suspect ka inkaar → "I DIDN'T DO SH*T" ·
+ghabrahat → "OH SH*T…" · bachcha / qatl → "YOU SICK B*STARD". `thumbnail.py <p> --text "..."`.
+Hamesha **star (*)** ke saath (YouTube ad-safe).
 Criminal **kursi par baitha chilla raha** ho (moonh khula, aage jhuka, gussa), waist-up, room dikhe.
 
 | Asli lafz | Thumbnail par |
@@ -75,7 +78,12 @@ Bina gaali ke strong lafz: LIAR · PSYCHO · MONSTER · KILLER · PURE EVIL · "
 
 **Kabhi nahi:** nasli / mazhabi / jinsi-rujhan wali gaaliyan (slurs) — strike + demonetize. Bina star ke gaali. Jhooti quote.
 
-## 5. Mat karo
+## 5. Frame + skin (HARD)
+- Default **REC camera frame**: chhota laal REC dot, battery, patli safed corner brackets, timecode, "CAM 01" — jaise asli CCTV.
+  **Side par rangeen border / laal glow nahi.** (`--style clean` = sirf laal arrow)
+- Saaf aur sharp, lekin **natural skin** — pores, jhurriyan, halki CCTV grain. Plastic / airbrushed / glossy AI skin nahi.
+
+## 6. Mat karo
 - Bodycam / outdoor / gari wala layout (hamara niche sirf room hai)
 - Poori screen bhar dene wala giant text (12% height kaafi hai)
 - Sirf chehre ka close-up jismein room na dikhe

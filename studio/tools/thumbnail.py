@@ -15,6 +15,8 @@ from common import proj_dir, load_json, dur, TEMPLATES
 from PIL import Image, ImageDraw, ImageFont
 
 ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--at', type=float, action='append', default=[])
+ap.add_argument('--text', help='thumbnail text (starred slang) — na do to transcript ki pehli gaali wali line')
+ap.add_argument('--style', choices=['rec', 'clean'], default='rec', help='rec = camera REC frame (default) · clean = sirf arrow')
 a = ap.parse_args()
 d = proj_dir(a.project); src = os.path.join(d, 'src.mp4'); E = load_json(os.path.join(d, 'edit.json'))
 td = os.path.join(d, 'out', 'thumb'); os.makedirs(td, exist_ok=True)
@@ -70,20 +72,26 @@ for ln in open(os.path.join(d, 'transcript.txt'), encoding='utf-8'):
 open(os.path.join(td, 'slang_lines.txt'), 'w', encoding='utf-8').write(
     '\n'.join(f'[{t}] {x}' for t, x in slang) or '(transcript mein koi gaali nahi — quote / label use karo)')
 
-hook = (hk.get('text') or 'HE KNEW IT WAS OVER').upper()
-words = hook.split()[:4]
-text = slang[0][1] if slang else ' '.join(words)
+text = (a.text or (slang[0][1] if slang else '')).strip()
+if not text:
+    print('⚠️  transcript mein gaali nahi. Claude: case ke hisaab se 2-5 lafz ki STARRED slang line banao '
+          '(THUMBNAIL-DNA.md list se, jaise "SHE\'S F*CKING LYING", "YOU B*STARD", "WHAT THE H*LL?") aur dobara chalao: --text "..."')
+    text = 'WHAT THE H*LL?'
+cue = ('- Camera RECORDING frame over the whole image like real interview-room CCTV: small red "REC" dot top-left, battery icon,\n'
+       '  thin white corner brackets, small timecode and "CAM 01" in a corner. NO coloured side borders, NO red glow, NO blur bars.'
+       if a.style == 'rec' else '- One thin red arrow pointing at the suspect. NO side borders, NO glow.')
 prompt = f"""Create a YouTube thumbnail, 16:9 (1280x720), photo-realistic, viral police-interrogation style.
 Use the SECOND image as the real suspect: keep his/her exact face, hair and clothes (do not invent a different person).
 Use the FIRST image only for colour / vibe.
 - The suspect is SEATED in a chair at the table in the real police interview room (grey walls, table, CCTV corner angle),
-  WAIST-UP crop so the room is visible (NOT a face-only close-up). A detective may be seen from behind / at the side.
-- Upscaled, sharp, clean colour-graded version of the CCTV frame. Strong emotion matching the line
-  (shouting with mouth open and leaning forward for an angry line; smug smirk; shock; crying).
-- Text = the real line, top area, NOT huge: biggest line about 12% of image height, white bold letters with a black outline,
-  ONE keyword in red. Write EXACTLY (keep the * censoring): "{text}"
-- One cue only: a thin red arrow pointing at the suspect OR a camera REC UI (red REC dot, battery, corner brackets).
-- No real names, city names, case names, logos, watermarks, blood, weapons. Swear words only censored with *.
+  WAIST-UP or wide so the room is visible (NOT a face-only close-up). A detective may be seen from behind / at the side.
+- Clean and sharp, but NATURAL: real skin texture and pores, real wrinkles, slight CCTV grain and real room lighting.
+  NOT plastic, NOT airbrushed, NOT glossy AI skin, no beauty filter, no HDR glow.
+- Strong emotion matching the line (shouting with mouth open and leaning forward; smug smirk; shock; crying).
+- Text top area, NOT huge: biggest line about 12% of image height, white bold letters with a black outline,
+  the swear word in red. Write EXACTLY (keep the * censoring): "{text}"
+{cue}
+- No real names, city names, case names, logos, watermarks, blood, weapons. Swear words ONLY censored with *.
 """
 open(os.path.join(td, 'prompt.txt'), 'w', encoding='utf-8').write(prompt)
 print(f'✅ {len(paths)} frames + sheet: {td}/frames_sheet.jpg')
