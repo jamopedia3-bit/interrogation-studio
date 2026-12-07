@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (proj_dir, load_json, load_template, dur, has_audio, h264_args, need_ffmpeg, font, ass_path,
                     cat_path, fmt_t, FPS, ASSETS)
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import extras
 
 FAMILY = {'bold': 'Anton', 'sans': 'Inter', 'serif': 'Playfair Display', 'mono': 'Courier Prime'}
 DEF = {'size': [1920, 1080], 'bg': 'blur', 'bg_color': '0B0B0D', 'box': None, 'grade': '', 'chrome': 'none', 'chrome_opts': {},
@@ -22,7 +23,7 @@ DEF = {'size': [1920, 1080], 'bg': 'blur', 'bg_color': '0B0B0D', 'box': None, 'g
                    'y': 0.90, 'words': 6, 'upper': False},
        'hook': {'font': 'bold', 'size': 104, 'color': 'FFFFFF', 'accent': 'E10600', 'y': 0.16},
        'card': {'font': 'bold', 'size': 120, 'color': 'FFFFFF', 'accent': 'E10600', 'label': 'CHAPTER', 'min': 3.0},
-       'clock': False, 'clock_start': 52327}
+       'clock': False, 'clock_start': 52327, 'features': []}
 
 
 def merge(a, b):
@@ -207,7 +208,7 @@ def detect_crop(src, L):
 CROP = ''
 
 
-def video_graph(T, src_label, has_chrome, ass_file, dur_s):
+def video_graph(T, src_label, has_chrome, ass_file, dur_s, overlays=()):
     W, H = T['size']; bx, by, bw, bh = T['box']
     g = f'[{src_label}]setpts=PTS-STARTPTS,' + (f'crop={CROP},' if CROP else '') + f'fps={FPS},setsar=1,split=2[a][b];'
     if T['bg'] == 'blur':
@@ -220,6 +221,11 @@ def video_graph(T, src_label, has_chrome, ass_file, dur_s):
     last = 'v1'
     if has_chrome:
         g += '[v1][1:v]overlay=0:0:shortest=1[v2];'; last = 'v2'
+    base = 2 if has_chrome else 1
+    for k, (png, a, b, x, y) in enumerate(overlays):          # postcard photos slide in from the side
+        W0 = T['size'][0]; st = 0.35
+        xe = f"if(lt(t-{a:.2f},{st}),{W0 if x > W0 / 2 else -900}+({x}-{W0 if x > W0 / 2 else -900})*(t-{a:.2f})/{st},{x})"
+        g += f"[{last}][{base + k}:v]overlay=x='{xe}':y={y}:enable='between(t,{a:.2f},{b:.2f})':shortest=1[o{k}];"; last = f'o{k}'
     fd = os.path.join(ASSETS, 'fonts')
     g += f'[{last}]subtitles=f={ass_path(ass_file)}:fontsdir={ass_path(fd)}[v]'
     return g
@@ -234,7 +240,7 @@ def enc(cmd, out):
         raise RuntimeError(f'ffmpeg fail for {os.path.basename(out)}:\n{r.stderr[-900:]}')
 
 
-def render_src_piece(T, src, s, e, ass_text, chrome_png, out, still=False):
+def render_src_piece(T, src, s, e, ass_text, chrome_png, out, still=False, overlays=()):
     if os.path.exists(out):
         return
     assf = out + '.ass'
@@ -243,7 +249,12 @@ def render_src_piece(T, src, s, e, ass_text, chrome_png, out, still=False):
     cmd = ['ffmpeg', '-v', 'error', '-y', '-ss', f'{s:.3f}', '-t', f'{d:.3f}', '-i', src]
     if chrome_png:
         cmd += ['-loop', '1', '-i', chrome_png]
-    cmd += ['-filter_complex', video_graph(T, '0:v', bool(chrome_png), assf, d), '-map', '[v]']
+    for o in overlays:
+        cmd += ['-loop', '1', '-i', o[0]]
+    g = video_graph(T, '0:v', bool(chrome_png), assf, d, overlays)
+    if still:   # marks / photos animate in — 1.5 s baad ka frame lo taake poore dikhen
+        g = g[:-3] + ',trim=start=1.5[v]'
+    cmd += ['-filter_complex', g, '-map', '[v]']
     if still:
         cmd += ['-frames:v', '1', '-q:v', '2', out]
     else:
@@ -276,16 +287,20 @@ def card_png(T, src, at, label, title, path):
     im.save(path)
 
 
-def render_card(T, png, vo, out):
+def render_card(T, png, vo, out, ass_text=None, min_d=None):
     if os.path.exists(out):
         return
-    d = max(T['card']['min'], (dur(vo) + 0.8) if vo else 0)
+    d = max(min_d or T['card']['min'], (dur(vo) + 0.8) if vo else 0)
     cmd = ['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-t', f'{d:.3f}', '-i', png]
     if vo:
         cmd += ['-i', vo, '-filter_complex', f'[1:a]loudnorm=I=-16:TP=-1.5,aresample=48000,adelay=300|300,apad[a]', '-map', '0:v', '-map', '[a]']
     else:
         cmd += ['-f', 'lavfi', '-t', f'{d:.3f}', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a']
-    cmd += ['-vf', f'fps={FPS},format=yuv420p', *h264_args(), '-r', str(FPS), *AUD, '-t', f'{d:.3f}', out + '.tmp.mp4']
+    vf = f'fps={FPS},format=yuv420p'
+    if ass_text:
+        open(out + '.ass', 'w', encoding='utf-8').write(ass_text)
+        vf += f",subtitles=f={ass_path(out + '.ass')}:fontsdir={ass_path(os.path.join(ASSETS, 'fonts'))}"
+    cmd += ['-vf', vf, *h264_args(), '-r', str(FPS), *AUD, '-t', f'{d:.3f}', out + '.tmp.mp4']
     enc(cmd, out + '.tmp.mp4'); os.replace(out + '.tmp.mp4', out)
 
 
@@ -321,6 +336,12 @@ if __name__ == '__main__':
     CROP = SJ['crop']
     if CROP:
         print('black bars hata rahe hain: crop', CROP)
+    extras.pil_font, extras.wrap = pil_font, wrap
+    from common import video_size
+    sw0, sh0 = (map(int, CROP.split(':')[:2]) if CROP else video_size(src))
+    bx_, by_, bw_, bh_ = T['box']; sc = min(bw_ / sw0, bh_ / sh0)
+    DISP = (bx_ + (bw_ - sw0 * sc) / 2, by_ + (bh_ - sh0 * sc) / 2, sw0 * sc, sh0 * sc)
+    FE = extras.feats(T)
     outd = os.path.join(d, 'out'); parts = os.path.join(outd, 'parts'); os.makedirs(parts, exist_ok=True)
     tkey = h(T, E.get('facts'), E.get('title_card'), CROP)
     chrome = None
@@ -331,6 +352,7 @@ if __name__ == '__main__':
         txt = ass_header(T) + ''.join(caption_events(T, words, s, e))
         if hook_text:
             txt += ev(0.2, e - s, 'Hook', '{\\fad(250,0)}' + esc(hook_text.upper()), 1)
+        txt += extras.mark_events(T, E, s, e, DISP, ev, esc, ass_col)
         if T['clock']:
             for k in range(int(e - s) + 1):
                 cs = int(T['clock_start'] + s + k)
@@ -348,7 +370,14 @@ if __name__ == '__main__':
         sa = ass_header(T) + ev(0, 6, 'Cap', sample)
         if T['clock']:
             sa += ev(0, 6, 'Clock', '02:14:07', 2)
-        render_src_piece(T, src, a.still, a.still + 6, sa, chrome, out, still=True)
+        ov = []
+        if 'marks' in FE:
+            sa += extras.mark_events(T, {'marks': [{'at': a.still, 'dur': 6, 'type': 'circle', 'x': 0.46, 'y': 0.6, 'r': 0.07, 'text': 'THE SUSPECT'}]},
+                                     a.still, a.still + 6, DISP, ev, esc, ass_col)
+        if 'photos' in FE:
+            ov = [(p, 0, 6, x, y) for p, _, _, x, y in extras.photo_overlays(T, {'photos': [{'at': a.still, 'frame': a.still, 'caption': 'THE ALIBI'}]},
+                                                                         src, a.still, a.still + 6, CROP, parts, d)]
+        render_src_piece(T, src, a.still, a.still + 6, sa, chrome, out, still=True, overlays=ov)
         print('✅', out); sys.exit()
 
     # ---- build the piece list
@@ -356,12 +385,16 @@ if __name__ == '__main__':
     hk = E.get('hook') or {}
     if not a.no_hook and hk.get('e', 0) > hk.get('s', 0):
         plan.append(('src', (hk['s'], hk['e'], hk.get('text', '')), hk['e'] - hk['s']))
+    if 'map' in FE and E.get('map'):
+        plan.append(('map', (E['map'],), None))
     vo_dir = os.path.join(d, 'vo')
     def vo(name):
         p = os.path.join(vo_dir, name + '.mp3'); return p if os.path.exists(p) else None
     if E.get('title_card') or vo('intro'):
         plan.append(('card', (hk.get('e', 0), '', E.get('title_card') or 'THE INTERROGATION', vo('intro')), None))
-    chaps = sorted(E.get('chapters', []), key=lambda c: c['at']); ci = 0
+    chaps = sorted([dict(c, kind='chapter') for c in E.get('chapters', [])] +
+                   ([dict(c, kind='case') for c in E.get('case_cards', [])] if 'casecards' in FE else []), key=lambda c: c['at']); ci = 0
+    chn = 0
     body = 0.0
     for s, e in E['keep']:
         cuts = [s]
@@ -372,8 +405,14 @@ if __name__ == '__main__':
         for k in range(len(cuts) - 1):
             ps, pe = cuts[k], cuts[k + 1]
             while ci < len(chaps) and chaps[ci]['at'] <= ps + 0.01:
-                lab = f"{T['card']['label']} {ci + 1}" if T['card']['label'] else ''
-                plan.append(('card', (chaps[ci]['at'], lab, chaps[ci]['title'], vo(f'ch{ci + 1:02d}')), None)); ci += 1
+                c = chaps[ci]
+                if c['kind'] == 'case':
+                    plan.append(('case', (c['at'], c.get('title', 'CASE DETAILS'), c.get('lines', [])), None))
+                else:
+                    chn += 1
+                    lab = f"{T['card']['label']} {chn}" if T['card']['label'] else ''
+                    plan.append(('card', (c['at'], lab, c['title'], vo(f'ch{chn:02d}')), None))
+                ci += 1
             if a.preview and body >= a.preview:
                 break
             if a.preview:
@@ -387,8 +426,22 @@ if __name__ == '__main__':
     for i, (kind, args, _) in enumerate(plan):
         if kind == 'src':
             s, e, ht = args; at = piece_ass(s, e, ht)
-            out = os.path.join(parts, f'{i:04d}_{h(tkey, s, e, at)}.mp4')
-            jobs.append((out, lambda s=s, e=e, at=at, out=out: render_src_piece(T, src, s, e, at, chrome, out)))
+            ov = extras.photo_overlays(T, E, src, s, e, CROP, parts, d)
+            out = os.path.join(parts, f'{i:04d}_{h(tkey, s, e, at, [o[1:] for o in ov], E.get("photos"))}.mp4')
+            jobs.append((out, lambda s=s, e=e, at=at, out=out, ov=ov: render_src_piece(T, src, s, e, at, chrome, out, overlays=ov)))
+        elif kind == 'map':
+            out = os.path.join(parts, f'{i:04d}_map_{h(tkey, args[0])}.mp4')
+            def job(M=args[0], out=out):
+                png = out + '.png'; extras.map_png(T, M, png)
+                render_card(T, png, None, out, extras.map_pin_ass(T, ass_header(T), ev), min_d=5.0); os.remove(png)
+            jobs.append((out, job))
+        elif kind == 'case':
+            at, title, lines = args
+            out = os.path.join(parts, f'{i:04d}_case_{h(tkey, at, title, lines)}.mp4')
+            def job(at=at, title=title, lines=lines, out=out):
+                png = out + '.png'; card_png(T, src, at, '', '', png); extras.casecard_png(T, png, title, lines, png)
+                render_card(T, png, None, out, min_d=4.0 + 0.6 * len(lines)); os.remove(png)
+            jobs.append((out, job))
         else:
             at, lab, title, vof = args
             vk = h(open(vof, 'rb').read()) if vof else ''

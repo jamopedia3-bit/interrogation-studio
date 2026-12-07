@@ -1,0 +1,28 @@
+{
+ "name": "Investigation desk (sab kuch)",
+ "about": "Map + photo postcards + red circles/arrows + case cards, red frame ke andar footage. Dr Insanity jaisa 'investigation' feel. Zyada mehnat, zyada value.",
+ "bg": "blur",
+ "box": [
+  120,
+  110,
+  1680,
+  945
+ ],
+ "chrome": "frame",
+ "chrome_opts": {
+  "label": "CASE FILE",
+  "accent": "E10600"
+ },
+ "features": [
+  "marks",
+  "photos",
+  "map",
+  "casecards"
+ ],
+ "caption": {
+  "mode": "pop",
+  "size": 56,
+  "y": 0.93,
+  "hl": "FFD400"
+ }
+}

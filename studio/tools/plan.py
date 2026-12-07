@@ -119,7 +119,8 @@ hook = {'s': hs, 'e': round(min(total, hs + 30), 1), 'text': 'HE HAS NO IDEA THE
         'quote': ' '.join(y['t'] for y in T if hs <= y['s'] < hs + 30)[:300]}
 
 E = {'source_len': round(total, 1), 'target_len': round(target, 1), 'keep': [[round(s, 1), round(e, 1)] for s, e in keep],
-     'hook': hook, 'intro_vo': '', 'chapters': chapters, 'facts': {'charge': '', 'date': '', 'agency': ''}}
+     'hook': hook, 'intro_vo': '', 'chapters': chapters, 'facts': {'charge': '', 'date': '', 'agency': ''},
+     'marks': [], 'photos': [], 'map': {}, 'case_cards': []}
 save_json(E, ep)
 print(f'source {fmt_t(total)} -> target {fmt_t(target)} | keep {fmt_t(length(keep))} in {len(keep)} parts')
 print(f'hook  [{fmt_t(hook["s"])}] "{hook["quote"][:110]}..."')

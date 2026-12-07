@@ -1,0 +1,15 @@
+{
+ "name": "Evidence marks: red circle / arrow + photo cards",
+ "about": "Raw room footage + key moment par RED CIRCLE / RED ARROW + label, aur suspect/evidence ke postcard photo cards. Red Tree / Interrogation Core jaisa.",
+ "bg": "blur",
+ "features": [
+  "marks",
+  "photos"
+ ],
+ "caption": {
+  "mode": "pop",
+  "size": 60,
+  "y": 0.92,
+  "hl": "FF3B30"
+ }
+}

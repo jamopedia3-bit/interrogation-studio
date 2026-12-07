@@ -32,8 +32,12 @@ def http_json(req, timeout=60):
 
 
 def tts_edge(text, out, voice):
-    r = subprocess.run([*tool_cmd('edge-tts', 'edge_tts'), '--voice', voice or C.get('EDGE_VOICE') or 'en-US-AndrewMultilingualNeural',
-                        '--rate', C.get('EDGE_RATE', '+0%'), '--text', text, '--write-media', out], capture_output=True, text=True)
+    for _ in range(3):   # edge kabhi kabhi "NoAudioReceived" deta hai — retry
+        r = subprocess.run([*tool_cmd('edge-tts', 'edge_tts'), '--voice', voice or C.get('EDGE_VOICE') or 'en-US-AndrewMultilingualNeural',
+                            '--rate', C.get('EDGE_RATE', '+0%'), '--text', text, '--write-media', out], capture_output=True, text=True)
+        if r.returncode == 0:
+            break
+        time.sleep(3)
     if r.returncode != 0:
         sys.exit(f'❌ edge-tts fail (pip3 install -U edge-tts): {r.stderr[-300:]}')
 

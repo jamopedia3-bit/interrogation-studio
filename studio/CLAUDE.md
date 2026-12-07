@@ -31,6 +31,8 @@ Student ko 5-8 options do (title, channel, minutes, kyun acha). `--raw` = sirf b
 **COMPETITOR video kabhi source nahi** (us par unki captions/branding hai → copyright strike). Usse sirf case pehchano,
 phir usi case ki RAW / official video YouTube par dhoondo ("<suspect/case> full interrogation") aur woh link fetch.py ko do. Woh chune to `find_case.py use <video_id>`.
 Link khud bhi dekho: agar bodycam / news package / commentary hai → **mat lo**.
+**Watermark check (HARD):** download se pehle 3-4 frames dekho — kisi YouTube channel ka logo / naam / brand text burned ho
+(jaise "OP Presents", "Red Crime") → **mat lo**, doosri copy dhoondo. Police ka apna timestamp / room label theek hai.
 
 ## 4. Video banana
 ```bash
@@ -42,6 +44,12 @@ python3 studio/tools/plan.py <project>                     # edit.json: kya kaat
 - `chapters` = 4-8 asli moments (title CAPS, 2-4 lafz). Jo galat hain hatao, jo missing hain daalo (`at` = source second).
 - `intro_vo` / `chapters[].vo` = optional narrator lines (chhoti, sirf context — jo transcript mein PAKKA ho). Khali = koi VO nahi.
 - `facts` = sirf pakki baatein (charge, date, agency, subject: man/woman/teen). Guess mat karo.
+- **Sirf T10 / T11 / T12 ke liye** (baqi templates ye fields ignore karte hain):
+  - `marks`: red circle / arrow — `{"at": src_sec, "dur": 3, "type": "circle"|"arrow", "x": 0-1, "y": 0-1, "r": 0.08, "text": "HIS HANDS"}`
+    (x, y = source frame mein jagah; pehle `build.py --still <sec>` se frame dekh kar jagah tay karo). Har 3-6 min mein 1, sirf asli moments par.
+  - `photos`: postcard card — `{"at": src_sec, "dur": 5, "frame": src_sec, "caption": "THE ALIBI"}` (isi video ka frame) ya `"file": "photos/x.jpg"`
+  - `map`: `{"place": "Dallas, Texas", "label": "DALLAS, TEXAS"}` — hook ke baad satellite map + red pin
+  - `case_cards`: `{"at": src_sec, "title": "CASE DETAILS", "lines": ["...", "..."]}` — sirf pakki baatein
 ```bash
 python3 studio/tools/voice.py <project>                    # sirf agar VO lines likhi (edge FREE default)
 python3 studio/tools/build.py <project> --template T01 --preview 60   # pehle 1 min check
@@ -51,9 +59,16 @@ python3 studio/tools/metadata.py <project>
 ```
 Output: `studio/projects/<p>/out/FINAL.mp4`, `out/thumb/`, `out/metadata.md`. Build fail ho to error parh kar theek karo — "✅" sirf tab bolo jab tool ne ✅ diya.
 
-## 5. Thumbnail (student ka apna ChatGPT)
-`out/thumb/frames_sheet.jpg` dekh kar best frame chuno (chehra saaf + emotion). Student ko do:
-`out/thumb/prompt.txt` + woh frame + `studio/templates/ref-style.jpg` → ChatGPT. 16:9, max 4 lafz, koi naam/shehar nahi.
+## 5. Thumbnail (student ka apna ChatGPT) — DNA: `studio/docs/THUMBNAIL-DNA.md` (pehle parho)
+`thumbnail.py` → `out/thumb/frames_sheet.jpg` + `prompt.txt` + `slang_lines.txt` (transcript ki asli gaaliyan, star ke saath).
+Competitors ke viral thumbnails ka DNA (data se):
+- Criminal **kursi par room mein baitha**, **waist-up / wide** (sirf chehra close-up nahi), image upscaled/saaf
+- Text **chhota-medium** (~12% height, 2-6 lafz), safed + black outline, 1 lafz laal, upar
+- Text = **asli line** transcript se (56%) ya label (KILLER / PURE EVIL). Gaali ho to **star laga kar** (BULLSH*T, F*CK, B*TCH) aur criminal chillata hua
+- Ek cue: laal arrow **ya** REC camera UI
+Frame chuno jismein woh emotion ho (chilla raha / smirk / ro raha) → `prompt.txt` + woh frame + `studio/templates/ref-style.jpg` → ChatGPT.
+Ban-ne ke baad khud dekho: room dikh raha? text bahut bara to nahi? spelling / star sahi? Ghalat ho to ChatGPT mein correction do.
+Koi naam / shehar nahi. Slurs (nasli / mazhabi) kabhi nahi.
 
 ## Qaide (HARD)
 | Rule | Detail |

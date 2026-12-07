@@ -1,0 +1,14 @@
+{
+ "name": "Map intro + CASE DETAILS cards",
+ "about": "Hook ke baad dark map par case ki jagah (red pin), chapters par CASE DETAILS cards (kya hua, kab, charge). Context wale cases.",
+ "bg": "blur",
+ "features": [
+  "map",
+  "casecards"
+ ],
+ "caption": {
+  "mode": "chunk",
+  "size": 58,
+  "y": 0.92
+ }
+}

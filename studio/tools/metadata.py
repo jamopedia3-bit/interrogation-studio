@@ -23,6 +23,10 @@ charge = (F.get('charge') or '').strip()
 subj = (F.get('subject') or 'suspect').strip().lower()
 S = {'man': 'He', 'woman': 'She', 'boy': 'He', 'girl': 'She', 'teen': 'The Teen'}.get(subj, 'The Suspect')
 OBJ = {'He': 'Him', 'She': 'Her'}.get(S, 'Them')
+def tc(t):   # Title Case jo "Doesn't" ko "Doesn'T" na banaye
+    return ' '.join(w[:1].upper() + w[1:].lower() if w[:1].isalpha() else w[:2].upper() + w[2:].lower() if w[:1] in '"\'' else w for w in t.split())
+
+
 noun = subj.title() if subj in ('man', 'woman', 'teen', 'boy', 'girl') else 'Suspect'
 hook = (E.get('hook') or {}).get('text', '').strip()
 
@@ -36,11 +40,14 @@ titles = [
 if charge:
     titles.insert(0, f'{charge.title()} Suspect Thinks {S if S != "The Suspect" else "He"}\'s Smarter Than The Detectives')
 if hook:
-    titles.insert(0, hook.title())
+    titles.insert(0, tc(hook))
 titles = [re.sub(r'\s+', ' ', t)[:100] for t in titles]
 
 chaps = TL.get('chapters', [])
-lines = ['0:00 Intro'] + [f'{fmt_t(c["at"])} {c["title"].title()}' for c in chaps if c['at'] >= 10]
+lines, seen = ['0:00 Intro'], set()
+for c in chaps:
+    if c['at'] >= 10 and c['title'] not in seen:   # intro title card == chapter title -> ek hi dafa
+        seen.add(c['title']); lines.append(f'{fmt_t(c["at"])} {tc(c["title"])}')
 if len(lines) < 3:
     lines = []                                  # YouTube needs 3+ chapters, first at 0:00, each >= 10 s
 desc = []
@@ -48,7 +55,7 @@ desc.append('Full interview-room interrogation with the original audio and burne
 if charge:
     desc.append(f'Case type: {charge}.')
 if F.get('agency'):
-    desc.append(f'Footage: public record released by {F["agency"]}.')
+    desc.append(f'Agency: {F["agency"]}.')
 if F.get('date'):
     desc.append(f'Date of interview: {F["date"]}.')
 desc.append('Everyone is presumed innocent until proven guilty in a court of law. Shown for education and public interest.')

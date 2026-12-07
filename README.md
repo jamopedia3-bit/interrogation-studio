@@ -24,8 +24,11 @@ Baqi sab Claude chalata hai: `fetch → plan → (voice) → build → thumbnail
 Output: `studio/projects/<naam>/out/FINAL.mp4` + `out/thumb/` + `out/metadata.md`
 
 ## Templates
-`studio/templates/ALL-TEMPLATES.jpg` — 9 looks (raw white captions, yellow pop, black box, case file, security cam,
-desktop window, letterbox, red frame, Shorts 9:16). Apna template banana: `studio/docs/TEMPLATES.md`.
+`studio/templates/ALL-TEMPLATES.jpg` — 12 looks (raw white captions, yellow pop, black box, case file, security cam,
+desktop window, letterbox, red frame, Shorts 9:16, evidence marks, map + case cards, investigation desk). Apna template banana: `studio/docs/TEMPLATES.md`.
+
+## Thumbnail
+`studio/docs/THUMBNAIL-DNA.md` — competitors ke 48 sab se viral thumbnails ka nichod (room mein baitha criminal, medium text, asli line, starred slang list).
 
 ## Qaide
 - Asli interrogation awaaz kabhi mute nahi. Music nahi.

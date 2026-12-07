@@ -14,6 +14,12 @@ List: `python3 studio/tools/templates.py` · Previews dobara: `python3 studio/to
 | T07 | Cinematic letterbox | purani / cold-case tapes |
 | T08 | Red glowing frame | strong branding |
 | T09 | Shorts 9:16 | clips (`--preview` ke saath) |
+| T10 | Evidence marks: red circle / arrow + photo cards | jab dikhane wali cheezein hon (haath, phone, evidence) |
+| T11 | Map intro + CASE DETAILS cards | jagah / background wale cases |
+| T12 | Investigation desk (sab kuch, red frame) | top videos, zyada mehnat |
+
+T10-T12 ke elements `edit.json` se aate hain (`marks`, `photos`, `map`, `case_cards` — studio/CLAUDE.md dekho).
+B-roll = sirf stills (map, photos, isi video ke frames). Bodycam / news footage kabhi nahi.
 
 ## Apna template (S01, S02 …)
 T01 copy karo → `studio/templates/S01-mera/template.json` edit:
@@ -23,6 +29,7 @@ T01 copy karo → `studio/templates/S01-mera/template.json` edit:
  "bg": "blur",                       "bg_color": "0B0B0D",
  "box": [x, y, w, h],                "grade": "eq=saturation=0.9",
  "chrome": "none | casefile | desktop | securitycam | letterbox | frame | vertical_band",
+ "features": ["marks", "photos", "map", "casecards"],   // optional (T10-T12)
  "chrome_opts": {"accent": "E10600", "label": "...", "title": "...", "cam": "...", "watermark": "..."},
  "caption": {"mode": "chunk | pop", "font": "sans | bold | serif | mono", "size": 58, "color": "FFFFFF",
              "hl": "FFD400", "outline": 4, "box": false, "y": 0.92, "words": 6, "upper": false},

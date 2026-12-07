@@ -41,19 +41,53 @@ for i, (p, t) in enumerate(paths):
     sheet.paste(im, (x, y)); dr.rectangle([x, y, x + 60, y + 30], fill='black'); dr.text((x + 8, y + 6), f'#{i + 1}', fill='yellow')
 sheet.save(os.path.join(td, 'frames_sheet.jpg'), quality=88)
 
+# ---- slang: transcript mein asli gaali wali lines (censored) — studio/docs/THUMBNAIL-DNA.md ----
+import re
+CENSOR = [(r'motherfuck\w*', lambda w: 'MOTHERF*CK' + w[10:].upper()), (r'fuck\w*', lambda w: 'F*' + w[2:].upper()),
+          (r'bullshit\w*', lambda w: 'BULLSH*' + w[7:].upper()), (r'shit\w*', lambda w: 'SH*' + w[3:].upper()),
+          (r'bitch\w*', lambda w: 'B*' + w[2:].upper()), (r'bastard\w*', lambda w: 'B*STARD' + w[7:].upper()),
+          (r'asshole\w*', lambda w: 'A**HOLE' + w[7:].upper()), (r'goddamn\w*', lambda w: 'GODD*MN' + w[7:].upper()),
+          (r'damn\w*', lambda w: 'D*MN' + w[4:].upper()), (r'dick\w*', lambda w: 'D*CK' + w[4:].upper()),
+          (r'cocksucker', lambda w: 'C*CKSUCKER'), (r'crap\w*', lambda w: 'CR*P' + w[4:].upper()),
+          (r'pissed|piss', lambda w: 'P*SS' + w[4:].upper()), (r'whore', lambda w: 'WH*RE'), (r'slut', lambda w: 'SL*T'),
+          (r'prick', lambda w: 'PR*CK'), (r'(?:jack|dumb)ass', lambda w: w[:-3].upper() + '*SS'), (r'scumbag', lambda w: 'SC*MBAG'),
+          (r'hell', lambda w: 'H*LL')]
+def censor(line):
+    hit = False
+    for pat, f in CENSOR:
+        def rep(m):
+            nonlocal hit; hit = True; return f(m.group(0).lower())
+        line = re.sub(r'\b' + pat + r'\b', rep, line, flags=re.I)
+    return line, hit
+slang = []
+for ln in open(os.path.join(d, 'transcript.txt'), encoding='utf-8'):
+    m = re.match(r'\[([\d:]+)\]\s*(.+)', ln.strip())
+    if not m:
+        continue
+    txt, hit = censor(m.group(2))
+    if hit and len(txt.split()) <= 9:
+        slang.append((m.group(1), txt.upper().rstrip('.')))
+open(os.path.join(td, 'slang_lines.txt'), 'w', encoding='utf-8').write(
+    '\n'.join(f'[{t}] {x}' for t, x in slang) or '(transcript mein koi gaali nahi — quote / label use karo)')
+
 hook = (hk.get('text') or 'HE KNEW IT WAS OVER').upper()
 words = hook.split()[:4]
-prompt = f"""Create a YouTube thumbnail, 16:9 (1280x720), photo-realistic, high contrast, police interrogation room.
-Use the SECOND image as the real suspect: keep his/her exact face, hair, clothes and the real interview-room look
-(do not invent a different person). Use the FIRST image only for layout and style.
-- Suspect large on one side, strong emotion (shock / fear / smirk) matching the moment, sharp face, slight vignette.
-- Dim interview room background, cold blue-grey with a red accent.
-- Text, max 4 words, huge bold condensed white letters with one red keyword: "{' '.join(words)}"
-- Do NOT write any real names, city names, case names, logos or watermarks.
-- No blood, no weapons, no gore (YouTube ad-friendly).
+text = slang[0][1] if slang else ' '.join(words)
+prompt = f"""Create a YouTube thumbnail, 16:9 (1280x720), photo-realistic, viral police-interrogation style.
+Use the SECOND image as the real suspect: keep his/her exact face, hair and clothes (do not invent a different person).
+Use the FIRST image only for colour / vibe.
+- The suspect is SEATED in a chair at the table in the real police interview room (grey walls, table, CCTV corner angle),
+  WAIST-UP crop so the room is visible (NOT a face-only close-up). A detective may be seen from behind / at the side.
+- Upscaled, sharp, clean colour-graded version of the CCTV frame. Strong emotion matching the line
+  (shouting with mouth open and leaning forward for an angry line; smug smirk; shock; crying).
+- Text = the real line, top area, NOT huge: biggest line about 12% of image height, white bold letters with a black outline,
+  ONE keyword in red. Write EXACTLY (keep the * censoring): "{text}"
+- One cue only: a thin red arrow pointing at the suspect OR a camera REC UI (red REC dot, battery, corner brackets).
+- No real names, city names, case names, logos, watermarks, blood, weapons. Swear words only censored with *.
 """
 open(os.path.join(td, 'prompt.txt'), 'w', encoding='utf-8').write(prompt)
 print(f'✅ {len(paths)} frames + sheet: {td}/frames_sheet.jpg')
 print('   prompt:', os.path.join(td, 'prompt.txt'))
+print(f'   slang lines: {len(slang)} -> out/thumb/slang_lines.txt (doosri line chahiye to prompt.txt mein text badlo)')
 print('   style ref:', os.path.join(TEMPLATES, 'ref-style.jpg'))
 print('Claude: sheet dekh kar woh frame chuno jismein chehra saaf + emotion ho; student ko frame + prompt + ref do (ChatGPT mein).')
