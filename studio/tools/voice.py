@@ -135,7 +135,8 @@ if __name__ == '__main__':
     d = proj_dir(a.project)
     E = load_json(os.path.join(d, 'edit.json'))
     prov = a.provider or C.get('VOICE_PROVIDER') or 'edge'
-    blocks = [('intro', E.get('intro_vo', ''))] + [(f'ch{i + 1:02d}', c.get('vo', '')) for i, c in enumerate(E.get('chapters', []))]
+    blocks = [('intro', E.get('intro_vo', ''))] + [(f'ch{i + 1:02d}', c.get('vo', '')) for i, c in enumerate(E.get('chapters', []))] + \
+             [('outro', E.get('outro_vo', ''))]
     blocks = [(i, t.strip()) for i, t in blocks if t and t.strip()]
     if not blocks:
         sys.exit('ℹ️  edit.json mein koi VO line nahi (intro_vo / chapters[].vo) — VO ke baghair bhi video banti hai.')

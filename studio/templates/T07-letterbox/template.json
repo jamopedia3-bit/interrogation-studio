@@ -12,7 +12,7 @@
  "chrome": "letterbox",
  "grade": "eq=contrast=1.08:saturation=0.85",
  "caption": {
-  "mode": "chunk",
+  "mode": "keywords",
   "font": "serif",
   "size": 50,
   "y": 0.955,

@@ -7,7 +7,7 @@
   "photos"
  ],
  "caption": {
-  "mode": "pop",
+  "mode": "keywords",
   "size": 60,
   "y": 0.92,
   "hl": "FF3B30"

@@ -13,3 +13,4 @@ __pycache__/
 *.pyc
 .DS_Store
 *.part
+studio/templates/S*/

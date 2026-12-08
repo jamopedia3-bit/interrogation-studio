@@ -9,7 +9,7 @@ Output: studio/projects/<p>/out/FINAL.mp4 (preview: PREVIEW.mp4, still: STILL.jp
 Asli awaaz kabhi mute nahi hoti. Narrator VO (voice.py) sirf intro / chapter cards par.
 Video ki lambai = edit.json ke keep hisse + cards. -shortest wala purana bug yahan nahi hai.
 """
-import argparse, hashlib, json, os, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (proj_dir, load_json, load_template, dur, has_audio, h264_args, need_ffmpeg, font, ass_path,
@@ -146,6 +146,8 @@ def ass_header(T):
         f"{'&H70000000' if c['box'] else '&H96000000'},-1,0,0,0,100,100,0,0,{cap_b},{c['outline']},1,2,{bx + 40},{W - bx - bw + 40},{mv},1",
         f"Style: Hook,{FAMILY.get(h['font'], 'Anton')},{h['size']},{ass_col(h['color'])},{ass_col(h['accent'])},&H00000000,&H96000000,"
         f"-1,0,0,0,100,100,0,0,1,6,2,8,80,80,{int(H * h['y'])},1",
+        f"Style: KW,{FAMILY.get(c.get('kw_font', 'bold'), 'Anton')},{c.get('kw_size', 112)},{ass_col(c.get('kw_color', 'FFFFFF'))},"
+        f"&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,3,0,1,7,3,5,40,40,40,1",
         f"Style: Clock,Courier Prime,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,1,"
         f"{bx + 70},0,{H - by - bh + 60},1"]
     return ('[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n'
@@ -159,9 +161,52 @@ def ev(s, e, style, text, layer=0):
     return f'Dialogue: {layer},{ass_t(s)},{ass_t(e)},{style},,0,0,0,,{text}\n'
 
 
+KW_BASE = set("""murder murdered murders kill killed killing killer dead death body bodies blood gun shot shoot shooting knife stabbed
+strangled poison poisoned lie lied lying liar lies truth lawyer attorney arrest arrested charged charge prison jail guilty
+dna evidence video camera cctv footage phone texts fingerprints witness confess confession admit alibi trunk baby son daughter
+mom mother father dad wife husband girlfriend boyfriend child kids missing never nothing innocent sorry hate stupid crazy
+fuck fucking fucked bullshit shit bitch bastard asshole damn hell crap""".split())
+_STAR = [('fuck', 'f*ck'), ('bullshit', 'bullsh*t'), ('shit', 'sh*t'), ('bitch', 'b*tch'), ('bastard', 'b*stard'),
+         ('asshole', 'a**hole'), ('damn', 'd*mn'), ('hell', 'h*ll'), ('crap', 'cr*p')]
+
+
+def kw_word(w):
+    t = re.sub(r"[^A-Za-z'*-]", '', w).lower()
+    for a_, b_ in _STAR:
+        if t.startswith(a_):
+            t = b_ + t[len(a_):]
+    return t.upper()
+
+
+def keyword_events(T, words, s0, s1, extra=()):
+    """mode 'keywords': sirf khaas lafz — bada bold, typewriter (harf ba harf), koi SFX nahi. Har ~12 s mein max 1."""
+    c = T['caption']; W, H = T['size']; bx, by, bw, bh = T['box']
+    x = bx + bw / 2; y = by + bh * c.get('kw_y', 0.28)
+    want = KW_BASE | {k.lower() for k in extra}
+    out, last = [], -99
+    for w in words:
+        if not (s0 <= w[0] < s1):
+            continue
+        raw = re.sub(r"[^a-z']", '', w[2].lower())
+        if raw not in want and not any(raw.startswith(b) for b in ('fuck', 'bullshit', 'shit', 'bitch')):
+            continue
+        if w[0] - last < c.get('kw_gap', 12):
+            continue
+        last = w[0]; word = kw_word(w[2]); t0 = w[0] - s0; step = 0.055
+        hold = max(1.6, (w[1] - w[0]) + 1.2)
+        for i in range(1, len(word) + 1):
+            e_ = t0 + i * step if i < len(word) else t0 + len(word) * step + hold
+            out.append(ev(t0 + (i - 1) * step, min(e_, s1 - s0), 'KW', '{\\pos(%d,%d)}%s' % (x, y, esc(word[:i])), 3))
+    return out
+
+
 def caption_events(T, words, s0, s1):
     """words [[start,end,word]] in source time -> events relative to piece start s0."""
     c = T['caption']; out = []
+    if c['mode'] == 'none':
+        return []
+    if c['mode'] == 'keywords':
+        return keyword_events(T, words, s0, s1, c.get('kw_extra', ()))
     ws = [w for w in words if s0 <= w[0] < s1 and w[2].strip()]
     chunks, cur = [], []
     for w in ws:
@@ -315,6 +360,9 @@ if __name__ == '__main__':
     ap.add_argument('--preview', type=float, help='sirf itne seconds ki body (jaldi check)')
     ap.add_argument('--still', type=float, help='source ke is second ka 1 frame jpg (template look)')
     ap.add_argument('--no-hook', action='store_true')
+    ap.add_argument('--captions', choices=['full', 'keywords', 'none'], help='template ka caption default badlo')
+    ap.add_argument('--with', dest='with_', default='', help='is video mein ON: marks,photos,map,casecards')
+    ap.add_argument('--without', default='', help='is video mein OFF: marks,photos,map,casecards,hook,cards')
     a = ap.parse_args()
     need_ffmpeg()
     d = proj_dir(a.project); src = os.path.join(d, 'src.mp4')
@@ -325,6 +373,18 @@ if __name__ == '__main__':
     T = merge(DEF, {k: v for k, v in tj.items() if k not in ('dir', 'id', 'name', 'about')})
     W, H = T['size']
     T['box'] = T['box'] or [0, 0, W, H]
+    if a.captions:
+        cm = T['caption']['mode']
+        T['caption']['mode'] = (cm if cm in ('chunk', 'pop') else 'pop') if a.captions == 'full' else a.captions
+    T['caption']['kw_extra'] = E.get('keywords', [])
+    _f = set(T.get('features') or [])
+    _f |= {x.strip() for x in a.with_.split(',') if x.strip()}
+    for x in a.without.split(','):
+        x = x.strip()
+        if x in ('hook', 'cards'):
+            _f.add('no' + x)
+        _f.discard(x)
+    T['features'] = sorted(_f)        # edit.json "keywords": ["trunk", ...] — is case ke khaas lafz
     from common import cfg
     if cfg().get('CHANNEL_NAME') and not T['chrome_opts'].get('watermark'):
         T['chrome_opts']['watermark'] = cfg()['CHANNEL_NAME']
@@ -367,7 +427,11 @@ if __name__ == '__main__':
         sample = sample.upper() if c['upper'] else sample
         if c['mode'] == 'pop':
             w = sample.split(); w[2] = '{\\c%s}%s{\\c%s}' % (ass_col(c['hl']), w[2], ass_col(c['color'])); sample = ' '.join(w)
-        sa = ass_header(T) + ev(0, 6, 'Cap', sample)
+        sa = ass_header(T)
+        if c['mode'] in ('chunk', 'pop'):
+            sa += ev(0, 6, 'Cap', sample)
+        elif c['mode'] == 'keywords':
+            sa += ''.join(keyword_events(T, [[a.still + 0.2, a.still + 0.7, 'murder']], a.still, a.still + 6))
         if T['clock']:
             sa += ev(0, 6, 'Clock', '02:14:07', 2)
         ov = []
@@ -383,7 +447,7 @@ if __name__ == '__main__':
     # ---- build the piece list
     plan = []                                   # (kind, args, expected_len)
     hk = E.get('hook') or {}
-    if not a.no_hook and hk.get('e', 0) > hk.get('s', 0):
+    if not a.no_hook and 'nohook' not in FE and hk.get('e', 0) > hk.get('s', 0):
         plan.append(('src', (hk['s'], hk['e'], hk.get('text', '')), hk['e'] - hk['s']))
     if 'map' in FE and E.get('map'):
         plan.append(('map', (E['map'],), None))
@@ -411,7 +475,8 @@ if __name__ == '__main__':
                 else:
                     chn += 1
                     lab = f"{T['card']['label']} {chn}" if T['card']['label'] else ''
-                    plan.append(('card', (c['at'], lab, c['title'], vo(f'ch{chn:02d}')), None))
+                    if 'nocards' not in FE or vo(f'ch{chn:02d}'):     # cards band, lekin VO ho to card rehta hai
+                        plan.append(('card', (c['at'], lab, c['title'], vo(f'ch{chn:02d}')), None))
                 ci += 1
             if a.preview and body >= a.preview:
                 break
@@ -421,6 +486,8 @@ if __name__ == '__main__':
                 plan.append(('src', (ps, pe, None), pe - ps)); body += pe - ps
         if a.preview and body >= a.preview:
             break
+    if vo('outro') and not a.preview:      # narrator ka aakhri context (competitors jaisa outro)
+        plan.append(('card', (E['keep'][-1][1] - 1, '', E.get('outro_title') or 'WHAT HAPPENED NEXT', vo('outro')), None))
 
     jobs = []
     for i, (kind, args, _) in enumerate(plan):

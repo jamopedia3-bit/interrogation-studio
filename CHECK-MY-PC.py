@@ -31,7 +31,11 @@ print('\n=== 2. PYTHON PACKAGES ===')
 for mod, pipn in [('yt_dlp', 'yt-dlp'), ('faster_whisper', 'faster-whisper'), ('edge_tts', 'edge-tts'), ('PIL', 'Pillow')]:
     try:
         m = importlib.import_module(mod)
-        line(True, pipn, getattr(m, '__version__', '') or 'ok')
+        ver = getattr(m, '__version__', '') or (getattr(getattr(m, 'version', None), '__version__', '') if mod == 'yt_dlp' else '') or 'ok'
+        if mod == 'yt_dlp' and ver[:7] < '2026.12':
+            line(False, pipn, f'{ver} purana — YouTube download fail hoga: {"py" if WIN else "python3"} -m pip install -U "yt-dlp[default]"')
+        else:
+            line(True, pipn, ver)
     except Exception:
         line(False, pipn, f'{"py" if WIN else "python3"} -m pip install -U {pipn}')
 

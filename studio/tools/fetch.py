@@ -32,7 +32,7 @@ if os.path.exists(info_p):
 if not os.path.exists(src):
     info = {'source': a.source}
     if a.source.startswith('http'):
-        meta = subprocess.run([*tool_cmd('yt-dlp'), '--no-warnings', '--skip-download', '-J', a.source],
+        meta = subprocess.run([*tool_cmd('yt-dlp'), '--no-warnings', '--remote-components', 'ejs:github', '--skip-download', '-J', a.source],
                               capture_output=True, text=True).stdout
         try:
             m = json.loads(meta)
@@ -41,11 +41,13 @@ if not os.path.exists(src):
         except Exception:
             pass
         sec = ['--download-sections', f'*{a.section[0]:.0f}-{a.section[1]:.0f}', '--force-keyframes-at-cuts'] if a.section else []
-        r = subprocess.run([*tool_cmd('yt-dlp'), '-q', '--no-warnings', '-f',
+        r = subprocess.run([*tool_cmd('yt-dlp'), '-q', '--no-warnings', '--remote-components', 'ejs:github', '-f',
                             'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/b', '--merge-output-format', 'mp4',
                             *sec, *(['--cookies-from-browser', a.cookies] if a.cookies else []), '-o', src, a.source], capture_output=True, text=True)
         if not os.path.exists(src):
             hint = '\n👉 YouTube bot-check: dobara chalao --cookies chrome (browser mein YouTube login ho)' if 'not a bot' in r.stderr else ''
+            if 'challenge' in r.stderr or 'Requested format is not available' in r.stderr:
+                hint += '\n👉 yt-dlp purana hai: python3 -m pip install -U "yt-dlp[default]" (Mac brew: brew upgrade yt-dlp) — phir dobara'
             sys.exit(f'❌ download fail:\n{r.stderr[-600:]}{hint}')
         if a.section:
             info['section'] = a.section

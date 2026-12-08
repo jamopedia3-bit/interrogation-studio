@@ -119,8 +119,12 @@ hook = {'s': hs, 'e': round(min(total, hs + 30), 1), 'text': 'HE HAS NO IDEA THE
         'quote': ' '.join(y['t'] for y in T if hs <= y['s'] < hs + 30)[:300]}
 
 E = {'source_len': round(total, 1), 'target_len': round(target, 1), 'keep': [[round(s, 1), round(e, 1)] for s, e in keep],
-     'hook': hook, 'intro_vo': '', 'chapters': chapters, 'facts': {'charge': '', 'date': '', 'agency': ''},
-     'marks': [], 'photos': [], 'map': {}, 'case_cards': []}
+     'hook': hook, 'intro_vo': '', 'outro_vo': '', 'chapters': chapters, 'facts': {'charge': '', 'date': '', 'agency': ''},
+     'marks': [], 'photos': [], 'map': {}, 'case_cards': [],
+     # Narrator amount = competitor median (14 top channels measured 2026-12-08, library/COMMENTARY-DNA.md):
+     # ~8% of runtime (~3.5-4 min per 45 min), ~45 s in the first 2 min, then a 15-55 s block every ~5-7 min, one outro block.
+     'vo_plan': {'intro_sec': 45, 'chapter_sec': 25, 'outro_sec': 30, 'every_min': 6, 'target_pct': 8,
+                 'basis': 'median of 14 top competitor videos — library/COMMENTARY-DNA.md'}}
 save_json(E, ep)
 print(f'source {fmt_t(total)} -> target {fmt_t(target)} | keep {fmt_t(length(keep))} in {len(keep)} parts')
 print(f'hook  [{fmt_t(hook["s"])}] "{hook["quote"][:110]}..."')

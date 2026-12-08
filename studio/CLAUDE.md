@@ -21,6 +21,7 @@ python3 tools/license.py activate IQ-XXXX-XXXX-XXXX
 | `library/TITLE-DNA.md` | competitors ke 10 winning title formulas + archetypes (Cop, Deputy, Babysitter, Karen…) | titles unhi ke style mein |
 | `library/THUMBNAIL-DNA.md` | 48 viral thumbnails ka nichod + starred slang list | thumbnail unhi ke style mein |
 | `library/competitors.csv` · `sources.csv` | 482 competitors · 118 verified source channels | kaun kya bana raha hai |
+| `library/COMMENTARY-DNA.md` | competitors ka narrator kitna aur kahan (naap) | commentary utni hi |
 | `library/TEMPLATE-BREAKDOWN.md` | competitors ke editing styles | editing ideas |
 | `studio/templates/ALL-TEMPLATES.jpg` | 12 editing looks (T01-T12) | apna look chuno |
 | `studio/projects/<naam>/out/` | FINAL.mp4 + thumb/ + metadata.md | tayyar video |
@@ -58,7 +59,11 @@ python3 studio/tools/plan.py <project>                     # edit.json: kya kaat
 **Ab tum transcript (`studio/projects/<p>/transcript.txt`) parho aur `edit.json` theek karo:**
 - `hook.s/e` = sab se zabardast 20-40 s (jhoot pakda gaya / evidence dikhaya / admission). `hook.text` = 3-7 lafz, koi naam/shehar nahi.
 - `chapters` = 4-8 asli moments (title CAPS, 2-4 lafz). Jo galat hain hatao, jo missing hain daalo (`at` = source second).
-- `intro_vo` / `chapters[].vo` = optional narrator lines (chhoti, sirf context — jo transcript mein PAKKA ho). Khali = koi VO nahi.
+- **Narrator / commentary (HARD — andaza nahi, competitors ka naap):** `edit.json` ka `vo_plan` follow karo — `intro_vo` ~45 s (hook ke baad: kaun, kyun room mein), har chapter card par `vo` ~25 s (aage kya hone wala hai ka context), `outro_vo` ~30 s. Kul ~8% video (45 min par ~3.5-4 min). Top competitors yehi karte hain (`library/COMMENTARY-DNA.md`). Bilkul khali VO = reused-content ka khatra.
+  Sirf woh likho jo transcript / facts mein PAKKA ho. Student chahe to kam/zyada: `vo_plan` badlo. Doosre AI se likhwana: `studio/tools/script.py`.
+- `keywords` = is case ke 3-8 khaas lafz (trunk, surveillance…) — `keywords` caption mode mein yeh bhi bade typewriter mein aate hain
+- **Captions:** har template ka default alag (full / keywords / none — `studio/docs/TEMPLATES.md`). Student se poochho chahe to badle: `build.py ... --captions full|keywords|none`
+- **Student ka control (HARD):** jo element chahe on/off — is video ke liye `build.py --with/--without/--captions`, hamesha ke liye apna template (`templates.py --copy T12 S01` → `--features` / `--set`). Original T01-T12 kabhi edit nahi. Tafseel: `studio/docs/TEMPLATES.md`
 - `facts` = sirf pakki baatein (charge, date, agency, subject: man/woman/teen). Guess mat karo.
 - **Sirf T10 / T11 / T12 ke liye** (baqi templates ye fields ignore karte hain):
   - `marks`: red circle / arrow — `{"at": src_sec, "dur": 3, "type": "circle"|"arrow", "x": 0-1, "y": 0-1, "r": 0.08, "text": "HIS HANDS"}`
@@ -90,7 +95,7 @@ Koi naam / shehar nahi. Slurs (nasli / mazhabi) kabhi nahi.
 | Rule | Detail |
 |---|---|
 | Audio | **Asli interrogation awaaz hamesha** (−16 LUFS). Kabhi mute nahi. |
-| VO | Optional, sirf intro / chapter cards par |
+| VO | `vo_plan` ke mutabiq (~8%: intro ~45 s + har chapter ~25 s + outro ~30 s) — competitors ka naap, andaza nahi |
 | Music | kabhi nahi |
 | Footage | sirf interview room — bodycam / dashcam / 911 / court mix nahi |
 | Titles | koi naam / shehar / case naam nahi |

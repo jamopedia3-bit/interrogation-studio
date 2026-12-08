@@ -9,7 +9,7 @@
  },
  "clock": true,
  "caption": {
-  "mode": "chunk",
+  "mode": "none",
   "font": "mono",
   "size": 50,
   "y": 0.86,

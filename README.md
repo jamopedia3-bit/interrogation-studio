@@ -14,8 +14,16 @@ asli awaaz + burned captions + cold-open hook + chapter cards + template look + 
    `python3 tools/license.py activate IQ-XXXX-XXXX-XXXX` — ek key = ek PC.
 4. Library: `python3 tools/license.py library`
 
-Voice-over by default **FREE** (edge). Apni ai33 / ai84 / ElevenLabs key ho to Claude ko do —
-woh `studio/config.env` mein save hoti hai (sirf tumhare PC par).
+## Voice-over + script (optional)
+**Voice:** default **edge = FREE** (koi key nahi). Behtar awaaz chahiye to **AI33 Pro** (ElevenLabs wali awaazein, sasti):
+1. ai33.pro par account banao → Dashboard → **API Key** copy
+2. Voices page se pasand ki awaaz ka **Voice ID** copy
+3. Claude ko do — woh chalata hai: `python3 studio/tools/setup.py --set VOICE_PROVIDER=ai33 AI33_KEY=<key> AI33_VOICE=<voice id>`
+   (check: `python3 studio/tools/voice.py --test ai33 "Testing one two"`)
+
+**Script / commentary lines:** default Claude Code khud likhta hai. DeepSeek (ya koi aur AI) se likhwani hon to apni key:
+`setup.py --set SCRIPT_PROVIDER=openrouter SCRIPT_API_KEY=<openrouter key>` (ya `deepseek`, ya `custom` + `SCRIPT_BASE_URL`) → `python3 studio/tools/script.py <project>`
+Commentary kitni aur kahan — competitors ke naap se (`plan.py` khud rakhta hai). Keys sirf `studio/config.env` mein, kabhi share nahi.
 
 ## Video banana
 Claude se kaho: **"interrogation video banao"**. Woh poochega: source link (ya khud dhoonde), template, length.
